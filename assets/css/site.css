@@ -537,3 +537,61 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .more-btn { gap: .6rem; }
 .more-chev { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform .45s var(--ease); }
 .more-btn[aria-expanded="true"] .more-chev { transform: translateY(2px) rotate(225deg); }
+
+/* ---------- /join: Instagram link-in-bio page ---------- */
+.lib { background:
+  radial-gradient(120% 60% at 50% 0%, var(--leaf-soft) 0%, transparent 60%), var(--ground); min-height: 100vh; }
+.lib-main { width: min(100% - 2rem, 30rem); margin: 0 auto; padding: clamp(2rem, 7vw, 3.5rem) 0 2.5rem; }
+.lib-head { text-align: center; }
+.lib-avatar { display: inline-grid; place-items: center; width: 104px; height: 104px; border-radius: 50%;
+  background: #fff; box-shadow: var(--shadow-lift), 0 0 0 4px var(--leaf); }
+.lib-avatar { overflow: hidden; }
+.lib-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.lib-head h1 { margin-top: 1rem; font-size: clamp(1.6rem, 6vw, 1.9rem); letter-spacing: -.02em; line-height: 1.15; }
+.lib-tag { margin: .35rem 0 0; color: var(--ink-2); }
+.lib-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin: .9rem 0 0; }
+.lib-chips span { padding: .3rem .7rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+  font-size: .85rem; font-weight: 600; color: var(--ink-2); }
+
+.lib-next { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; padding: 1rem 1.1rem;
+  border-radius: var(--radius); background: var(--forest); color: var(--on-forest); box-shadow: var(--shadow); }
+.lib-next h2 { color: var(--on-forest); font-size: 1.25rem; letter-spacing: -.01em; }
+.lib-kicker { margin: 0; font-size: .75rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--hat); }
+.lib-sub { margin: .2rem 0 0; font-size: .92rem; opacity: .85; }
+.lib-date { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 16px;
+  background: var(--hat); color: #2c251c; font-size: .8rem; font-weight: 700; text-transform: uppercase; line-height: 1; }
+.lib-date b { display: block; font-size: 1.6rem; letter-spacing: -.02em; }
+.lib-date-soon { font-size: 1.9rem; }
+
+.lib-links { display: grid; gap: .7rem; margin-top: 1.1rem; }
+.lib-link { display: flex; align-items: center; gap: .9rem; min-height: 68px; padding: .8rem 1rem;
+  border-radius: 18px; background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+  text-decoration: none; box-shadow: 0 1px 2px rgba(31,27,22,.04);
+  transition: transform .35s var(--ease), box-shadow .35s var(--ease), border-color .2s;
+  -webkit-tap-highlight-color: transparent; }
+.lib-link:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--leaf); }
+.lib-link:active { transform: scale(.98); transition-duration: .08s; }
+.lib-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px;
+  background: var(--leaf-soft); color: var(--leaf); }
+.lib-txt { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.lib-txt b { font-size: 1rem; letter-spacing: -.005em; }
+.lib-txt span { font-size: .86rem; color: var(--ink-3); }
+.lib-go { flex: none; color: var(--ink-3); opacity: .7; }
+.lib-go svg { width: 18px; height: 18px; }
+.lib-primary { background: var(--btn); border-color: transparent; color: #fff; box-shadow: var(--shadow); }
+.lib-primary .lib-ic { background: rgba(255,255,255,.16); color: #fff; }
+.lib-primary .lib-txt span, .lib-primary .lib-go { color: rgba(255,255,255,.82); opacity: 1; }
+.lib-primary:hover { border-color: transparent; box-shadow: var(--shadow-lift); }
+
+.lib-recent { margin-top: 2.2rem; }
+.lib-recent h2 { font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.lib-cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: .7rem; margin-top: .8rem; }
+.lib-cards a { display: block; overflow: hidden; border-radius: 16px; background: var(--surface); border: 1px solid var(--line);
+  color: var(--ink); text-decoration: none; transition: transform .35s var(--ease), box-shadow .35s var(--ease); }
+.lib-cards a:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.lib-art { width: 100%; height: auto; aspect-ratio: 4 / 2.6; }
+.lib-tname { display: block; padding: .55rem .75rem 0; font-weight: 700; font-size: .95rem; line-height: 1.25; }
+.lib-tplace { display: block; padding: .1rem .75rem .65rem; font-size: .8rem; color: var(--ink-3); }
+.lib-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1rem; margin-top: 2rem; font-size: .85rem; }
+.lib-foot a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { .lib-link, .lib-cards a { transition: none; } }
