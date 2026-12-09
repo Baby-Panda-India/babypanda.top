@@ -18,6 +18,15 @@ THADAM = "https://thadam.babypanda.top"
 PHONES = [("+91 86674 49954", "+918667449954")]
 RANGES = ["Sahyadris", "Eastern Ghats", "Palani Hills"]
 
+# ---------- /join (Instagram link-in-bio page) ----------
+REGISTER = "https://app.formbricks.com/s/yo4fmbr0l8gzx62n71lm8gl7"
+WHATSAPP = "https://chat.whatsapp.com/Kt5feiNiltW3KsYJvaSqSR"
+IG_DE = "https://www.instagram.com/de.babypanda.top/"
+# Set when a trek is announced, e.g.
+# NEXT_TREK = {"name": "Rajgad Fort", "date": "2026-12-05", "pickup": "IIT Bombay", "note": "King of Forts"}
+# None shows a "next trek coming soon" card instead.
+NEXT_TREK = None
+
 e = html.escape
 
 
@@ -300,7 +309,7 @@ def join_section():
     </div>
     <ol class="steps">
       <li><span class="n">1</span><h3>Follow along</h3><p>New treks, dates and pickup points go up on <a href="{IG}" rel="noopener">@babypanda.top</a>.</p></li>
-      <li><span class="n">2</span><h3>Register</h3><p>Use the registration link in our Instagram bio. We'll confirm your spot and send the details.</p></li>
+      <li><span class="n">2</span><h3>Register</h3><p>Sign up on our <a href="join/">join page</a> and hop into the WhatsApp group. We'll confirm your spot and send the details.</p></li>
       <li><span class="n">3</span><h3>Show up ready</h3><p>Good shoes, water, a rain layer. Each trek post here says what else to pack.</p></li>
     </ol>
     <div class="contact">
@@ -541,6 +550,91 @@ def page_404():
     return out
 
 
+ICONS = {
+    "form": '<path d="M8 4h8M9 2h6a1 1 0 0 1 1 1v2H8V3a1 1 0 0 1 1-1Z"/><path d="M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2"/><path d="m9 14 2 2 4-4"/>',
+    "chat": '<path d="M4 20l1.4-4.2A8 8 0 1 1 8.6 19z"/><path d="M9 10.5c.3 1.6 2 3.4 3.6 3.9l1.2-1.1 1.7.8"/>',
+    "camera": '<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".9" fill="currentColor" stroke="none"/>',
+    "book": '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6M9 11h4"/>',
+    "map": '<path d="M12 21s-6-5.6-6-11a6 6 0 1 1 12 0c0 5.4-6 11-6 11Z"/><circle cx="12" cy="10" r="2.2"/>',
+    "phone": '<path d="M5 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L14 12l5 2v3a2 2 0 0 1-2 2A15 15 0 0 1 3 5a2 2 0 0 1 2-2"/>',
+    "flag": '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
+    "arrow": '<path d="M7 17 17 7M9 7h8v8"/>',
+}
+
+
+def icon(name):
+    return f'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{ICONS[name]}</svg>'
+
+
+def page_join():
+    nt = NEXT_TREK
+    if nt and nt.get("date") and date.fromisoformat(nt["date"]) < date.today():
+        nt = None  # an announced trek drops off by itself once its date has passed
+    if nt:
+        d = date.fromisoformat(nt["date"]) if nt.get("date") else None
+        badge = (f'<time class="lib-date" datetime="{nt["date"]}"><b>{d.day:02d}</b>{d.strftime("%b")}</time>' if d else "")
+        sub = " · ".join(e(x) for x in (nt.get("note"), f'Pickup: {nt["pickup"]}' if nt.get("pickup") else None) if x)
+        next_card = f"""<section class="lib-next" aria-labelledby="next-h">
+      {badge}
+      <div><p class="lib-kicker">Next trek</p><h2 id="next-h">{e(nt["name"])}</h2><p class="lib-sub">{sub}</p></div>
+    </section>"""
+        reg_title, reg_sub = f"Register for {nt['name']}", "Takes two minutes. We confirm your spot."
+    else:
+        next_card = """<section class="lib-next" aria-labelledby="next-h">
+      <span class="lib-date lib-date-soon" aria-hidden="true">🥾</span>
+      <div><p class="lib-kicker">Next trek</p><h2 id="next-h">Announced soon</h2><p class="lib-sub">Register once and join the WhatsApp group. You'll hear about every trek first.</p></div>
+    </section>"""
+        reg_title, reg_sub = "Register for the next trek", "Join the Baby Panda community. Takes two minutes."
+    phone_d, phone_t = PHONES[0]
+    links = [
+        ("form", reg_title, reg_sub, REGISTER, " lib-primary"),
+        ("chat", "Join our WhatsApp group", "Trek dates, pickup points and updates", WHATSAPP, ""),
+        ("camera", "Instagram @babypanda.top", "Trek reels and trip announcements", IG, ""),
+        ("book", "Trek journal", f"{len(TREKS)} treks so far, with stories and tips", "../treks/", ""),
+        ("map", "Thadam trail app", "Offline maps and safety check-in, free on Android", THADAM, ""),
+        ("phone", f"Call {phone_d}", "Questions before you sign up? Ask us", f"tel:{phone_t}", ""),
+        ("flag", "In Germany? 🇩🇪", "Community hikes in Bavaria: @de.babypanda.top", IG_DE, ""),
+    ]
+    noop = ' rel="noopener"'
+    rows = "".join(
+        f'<li><a class="lib-link{cls}" href="{u}"{noop if u.startswith("http") else ""}>'
+        f'<span class="lib-ic">{icon(ic)}</span><span class="lib-txt"><b>{e(t)}</b><span>{e(s)}</span></span>'
+        f'<span class="lib-go">{icon("arrow")}</span></a></li>'
+        for ic, t, s, u, cls in links
+    )
+    recent = sorted(TREKS, key=lambda t: t["num"], reverse=True)[:4]
+    cards = "".join(
+        f'<li><a href="../treks/{t["slug"]}.html">{ridge_art(t, TREKS.index(t), "art lib-art")}'
+        f'<span class="lib-tname">{e(t["name"])}</span><span class="lib-tplace">{e(t["place"])}</span></a></li>'
+        for t in recent
+    )
+    out = head(
+        "Join a trek · Baby Panda Treks",
+        "Register for the next Baby Panda trek, join our WhatsApp group and follow along on Instagram. Beginner-friendly weekend treks from Mumbai and Chennai.",
+        "/join/", 1,
+    )
+    out += '<body class="lib">\n'
+    out += f"""<main id="main" class="lib-main">
+  <header class="lib-head">
+    <a class="lib-avatar" href="../" aria-label="Baby Panda Treks home"><img src="../assets/img/panda.png" alt="" width="88" height="88"></a>
+    <h1>Baby Panda Treks</h1>
+    <p class="lib-tag">Beginner-friendly weekend treks and waterfall trips</p>
+    <p class="lib-chips"><span>📍 Mumbai</span><span>📍 Chennai</span><span>🥾 Small groups</span></p>
+  </header>
+  {next_card}
+  <nav aria-label="Links"><ul class="lib-links">{rows}</ul></nav>
+  <section class="lib-recent" aria-labelledby="recent-h">
+    <h2 id="recent-h">Recent treks</h2>
+    <ul class="lib-cards">{cards}</ul>
+  </section>
+  <footer class="lib-foot muted"><a href="../">babypanda.top</a><span>Trek safe. Leave no trace.</span></footer>
+</main>
+</body>
+</html>
+"""
+    return out
+
+
 def write(rel, text):
     path = os.path.join(ROOT, rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -555,3 +649,4 @@ if __name__ == "__main__":
     for i in range(len(TREKS)):
         write(f"treks/{TREKS[i]['slug']}.html", page_trek(i))
     write("404.html", page_404())
+    write("join/index.html", page_join())
