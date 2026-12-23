@@ -1,26 +1,52 @@
 """Generate the static pages for babypanda.top.
 
 Run from the repo root:  python _src/build.py
-Writes index.html, treks/index.html, treks/<slug>.html and 404.html.
+Writes index.html, treks/index.html, treks/<slug>.html, credits/index.html and 404.html.
 Jekyll (GitHub Pages) ignores this _src folder.
+
+3D: assets/3d/<slug>.json + .bin (heights) + -gold.webp (colour, lit in Blender). See _src/3d/README.md.
 """
+import hashlib
 import html
+import json
 import os
 import sys
 from datetime import date
 
-sys.path.insert(0, os.path.dirname(__file__))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 from treks import TREKS, IG  # noqa: E402
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(HERE)
 SITE = "https://babypanda.top"
 THADAM = "https://thadam.babypanda.top"
 PHONES = [("+91 86674 49954", "+918667449954")]
 RANGES = ["Sahyadris", "Eastern Ghats", "Palani Hills"]
-
 LINKS = "https://links.babypanda.top/"  # links page (repo Baby-Panda-India/links); replaced /join
+SOCIAL = [("Instagram", IG), ("Twitter", "https://x.com/babypandatreks"), ("LinkedIn", "https://www.linkedin.com/company/babypandatreks/")]
 
 e = html.escape
+
+
+def load(name):
+    with open(os.path.join(HERE, name), encoding="utf-8") as f:
+        return json.load(f)
+
+
+PHOTOS = load("photos.json")   # what each photo really shows, who took it, licence, source
+ROUTES = load("routes.json")   # one-way distance, climb and heights, from Thadam
+BY_SLUG = {t["slug"]: t for t in TREKS}
+
+
+def digest():
+    h = hashlib.sha1()
+    for p in ("assets/css/site.css", "assets/js/site.js", "assets/js/relief.js"):
+        with open(os.path.join(ROOT, p), "rb") as f:
+            h.update(f.read())
+    return h.hexdigest()[:8]
+
+
+V = digest()  # changes with the files, so browsers never mix old and new ones
 
 
 def fmt_date(iso):
@@ -34,46 +60,15 @@ def slug_range(r):
     return r.lower().replace(" ", "-")
 
 
-# ---------- art: layered ridgelines, one palette per hue ----------
-PALETTES = {
-    "leaf": ("#dfe9cc", "#9fbb6c", "#638d24", "#3a5812", "#22340a"),
-    "water": ("#d6e7ee", "#8fbccb", "#4f8ea3", "#2b6274", "#173a46"),
-    "rock": ("#efe2cf", "#c9a77f", "#9e7751", "#604c38", "#33281c"),
-    "fort": ("#ece6dc", "#b8a993", "#857560", "#56493a", "#2c251c"),
-}
+def has_3d(slug):
+    return os.path.exists(os.path.join(ROOT, "assets", "3d", slug + ".json"))
 
 
-def ridge_art(t, idx, cls="art"):
-    sky, a, b, c, d = PALETTES[t["hue"]]
-    s = (idx * 37) % 23  # small per-trek variation
-    p1 = f"M0 {150+s} C 80 {110+s} 140 {130-s} 210 {100+s} S 330 {70+s} 400 {105-s} V300 H0Z"
-    p2 = f"M0 {190-s} C 60 {160} 120 {175+s} 190 {150} S 320 {140-s} 400 {165} V300 H0Z"
-    p3 = f"M0 {230} C 90 {205+s} 150 {225} 230 {205-s} S 350 {215} 400 {200+s} V300 H0Z"
-    p4 = f"M0 {262} C 100 {250} 170 {268-s//2} 260 {255} S 360 {262} 400 {252} V300 H0Z"
-    accent = ""
-    if t["kind"] in ("Waterfall", "Rock pool"):
-        accent = "".join(f'<path d="M{222+s+k*7} {100+s} q{3-k} 70 {-2+k} 150" stroke="#fff" stroke-opacity="{.75-k*.2:.2f}" stroke-width="{4-k}" fill="none" stroke-linecap="round"/>' for k in range(3))
-    elif t["kind"] == "Hill fort":
-        accent = '<path d="M170 96h60v-12h8v12h12v-16h8v16h12v30h-100z" fill="' + c + '"/>'
-    elif t["kind"] in ("Twin pinnacles", "Peak"):
-        accent = f'<path d="M150 150 L176 58 L196 150Z M206 150 L230 70 L252 150Z" fill="{b}"/>'
-    elif t["kind"] == "Caves":
-        accent = f'<path d="M168 190 q32 -46 64 0Z" fill="{d}"/><path d="M240 196 q18 -26 36 0Z" fill="{d}"/>'
-    elif t["kind"] == "Plateau":
-        accent = f'<path d="M90 140 L140 92 H290 L330 140Z" fill="{b}"/>'
-    elif t["kind"] == "Ridge traverse":
-        accent = f'<path d="M30 170 Q80 120 120 150 T210 120 T300 135 T380 105" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round"/>'
-    sun = f'<circle cx="{318-s*2}" cy="{58+s}" r="22" fill="#fff" fill-opacity=".55"/>'
-    return (
-        f'<svg class="{cls}" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">'
-        f'<rect width="400" height="300" fill="{sky}"/><g data-depth="0.2">{sun}</g>'
-        f'<g data-depth="0.4"><path d="{p1}" fill="{a}"/>{accent}</g><g data-depth="0.65"><path d="{p2}" fill="{b}"/></g>'
-        f'<g data-depth="0.85"><path d="{p3}" fill="{c}"/></g><g data-depth="1"><path d="{p4}" fill="{d}" transform="translate(0 2) scale(1 1.02)"/></g></svg>'
-    )
+ARROW = '<svg class="go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>'
 
 
 # ---------- shared chrome ----------
-def head(title, desc, path, depth):
+def head(title, desc, path, depth, image="share.jpg", preload=""):
     up = "../" * depth
     canonical = SITE + path
     return f"""<!doctype html>
@@ -84,17 +79,23 @@ def head(title, desc, path, depth):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <link rel="canonical" href="{canonical}">
-<meta name="theme-color" content="#f5f3ee" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#14120f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Baby Panda Treks">
 <meta property="og:title" content="{e(title)}">
 <meta property="og:description" content="{e(desc)}">
 <meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{SITE}/assets/img/group-1100.jpg">
+<meta property="og:image" content="{SITE}/assets/img/{image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{up}favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="{up}assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="{up}assets/css/site.css">
-<script src="{up}assets/js/site.js" defer></script>
+<link rel="preload" href="{up}assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+{preload}<link rel="stylesheet" href="{up}assets/css/site.css?v={V}">
+<script>(d=>{{d.add('js');matchMedia('(prefers-reduced-motion: reduce)').matches&&d.add('calm')}})(document.documentElement.classList)</script>
+<script type="module" src="{up}assets/js/site.js?v={V}" onerror="document.documentElement.classList.remove('js')"></script>
 </head>
 """
 
@@ -127,6 +128,7 @@ def footer(depth):
     up = "../" * depth
     home = up or "./"
     phones = "".join(f'<li><a href="tel:{t}">{d}</a></li>' for d, t in PHONES)
+    social = "".join(f'<li><a href="{u}" rel="noopener">{n}</a></li>' for n, u in SOCIAL)
     return f"""<footer class="foot">
   <div class="wrap foot-grid">
     <div>
@@ -138,60 +140,73 @@ def footer(depth):
       <ul><li><a href="{up}treks/">Trek journal</a></li><li><a href="{home}#thadam">Thadam app</a></li><li><a href="{home}#join">Join a trek</a></li></ul>
     </div>
     <div>
+      <h2 class="foot-h">Follow</h2>
+      <ul>{social}</ul>
+    </div>
+    <div>
       <h2 class="foot-h">Contact</h2>
-      <ul>{phones}<li><a href="{IG}" rel="noopener">Instagram @babypanda.top</a></li></ul>
+      <ul>{phones}<li><a href="{LINKS}">All our links</a></li></ul>
     </div>
   </div>
-  <div class="wrap foot-base muted"><span>© {date.today().year} Baby Panda Treks</span><span>Trek safe. Leave no trace.</span></div>
+  <div class="wrap foot-base"><span>© {date.today().year} Baby Panda Treks</span><a href="{up}credits/">Photo and map credits</a><span>Trek safe. Leave no trace.</span></div>
 </footer>
 </body>
 </html>
 """
 
 
-def card(t, idx, depth):
+# ---------- pictures ----------
+def picture(t, up, small=False, eager=False, cls=""):
+    """The trek's photo. No honest photo of a place? Its 3D model, or its number over the crew."""
+    s = t["slug"]
+    load_attr = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
+    if s in PHOTOS:
+        p = PHOTOS[s]
+        sizes = "(min-width: 62rem) 24rem, (min-width: 40rem) 46vw, 92vw" if small else "(min-width: 78rem) 75rem, 100vw"
+        return (f'<img class="{cls}" src="{up}assets/photos/{s}-640.webp" srcset="{up}assets/photos/{s}-640.webp 640w, {up}assets/photos/{s}.webp 1200w" '
+                f'sizes="{sizes}" alt="{e(p["shows"])}" width="1200" height="676" {load_attr}>')
+    if has_3d(s):
+        return f'<img class="{cls}" src="{up}assets/img/{s}-3d.webp" alt="3D model of the hills at {e(t["name"])}" width="1200" height="676" {load_attr}>'
+    return (f'<span class="numeral {cls}" aria-hidden="true"><img src="{up}assets/img/crew-{700 if small else 1920}.jpg" alt="" width="{700 if small else 1920}" height="{351 if small else 964}" {load_attr}><b>{t["num"]}</b></span>')
+
+
+def card(t, depth):
     up = "../" * depth
     when = fmt_date(t["date"])
     state = t["place"].split(", ")[-1]
     spec = [e(t["kind"]), e(state)]
     if when:
         spec.insert(0, f'<time datetime="{t["date"]}">{when}</time>')
-    spec_html = '<span class="dot" aria-hidden="true">·</span>'.join(f"<span>{s}</span>" for s in spec)
     return f"""<li class="card" data-range="{slug_range(t['range'])}">
   <a href="{up}treks/{t['slug']}.html">
-    <div class="card-art">{ridge_art(t, idx)}<span class="chip">{e(t['range'])}</span></div>
+    <div class="card-art">{picture(t, up, small=True)}</div>
     <div class="card-body">
-      <p class="spec">{spec_html}</p>
+      <p class="spec">{" · ".join(spec)}</p>
       <h3>{e(t['name'])}</h3>
       <p class="card-sum">{e(t['summary'])}</p>
-      <span class="more">Read the story <span aria-hidden="true">→</span></span>
     </div>
   </a>
 </li>"""
 
 
-def journal(depth, heading_tag="h2", intro=True, limit=None):
+def journal(depth, heading_tag="h2", limit=None):
     counts = {r: sum(1 for t in TREKS if t["range"] == r) for r in RANGES}
-    seg = '<button type="button" role="tab" aria-selected="true" data-filter="all">All <span>{}</span></button>'.format(len(TREKS))
+    seg = f'<button type="button" role="tab" aria-selected="true" data-filter="all">All <span>{len(TREKS)}</span></button>'
     seg += "".join(
         f'<button type="button" role="tab" aria-selected="false" data-filter="{slug_range(r)}">{e(r)} <span>{counts[r]}</span></button>'
         for r in RANGES
     )
-    cards = "\n".join(card(t, i, depth) for i, t in enumerate(TREKS))
+    cards = "\n".join(card(t, depth) for t in TREKS)
     more = (
         f'<div class="more-row" data-more-row><a class="btn btn-quiet more-btn" href="{"../" * depth}treks/" data-more>'
         f'<span data-more-label>See all {len(TREKS)} treks</span> <span class="more-chev" aria-hidden="true"></span></a></div>'
         if limit else ""
     )
-    lead = (
-        f'<p class="lead">All {len(TREKS)} Baby Panda Treks so far, newest first, from our first monsoon trek in the Sahyadris to the shola forests of Kodaikanal.</p>'
-        if intro else ""
-    )
     return f"""<section class="section" id="treks" aria-labelledby="treks-h">
   <div class="wrap">
     <div class="section-head">
       <{heading_tag} id="treks-h" class="h-section">The trek journal</{heading_tag}>
-      {lead}
+      <p class="lead">All {len(TREKS)} Baby Panda Treks so far, newest first, from our first monsoon trek in the Sahyadris to the shola forests of Kodaikanal.</p>
     </div>
     <div class="seg" role="tablist" aria-label="Filter treks by mountain range" data-seg>
       <span class="seg-pill" aria-hidden="true"></span>{seg}
@@ -206,12 +221,12 @@ def journal(depth, heading_tag="h2", intro=True, limit=None):
 
 
 def map_section(depth):
-    import json
     up = "../" * depth
-    pts = [
-        {"name": t["name"], "url": f"{up}treks/{t['slug']}.html", "lat": t["at"][0], "lon": t["at"][1], "kind": t["kind"]}
-        for t in TREKS if t.get("at")
-    ]
+    pts = []
+    for t in TREKS:
+        at = ROUTES[t["slug"]]["at"] if t["slug"] in ROUTES else t.get("at")
+        if at:
+            pts.append({"name": t["name"], "url": f"{up}treks/{t['slug']}.html", "lat": at[0], "lon": at[1]})
     legend = "".join(
         f'<li><a href="{up}treks/{t["slug"]}.html">{e(t["name"])}</a><span>{e(t["place"].split(", ")[-1])}</span></li>'
         for t in TREKS
@@ -221,7 +236,7 @@ def map_section(depth):
     <div class="section-head"><h2 id="map-h" class="h-section">Where we've walked</h2>
     <p class="lead">From the Sahyadri forts around Mumbai and Pune to the Andhra waterfalls near Chennai and the shola forests of Kodaikanal. Pins are approximate; a few treks aren't pinned yet.</p></div>
     <div class="map-wrap">
-      <div class="map" data-map data-points='{e(json.dumps(pts))}' role="img" aria-label="Map of India with pins at each trek location"></div>
+      <div class="map" data-map data-points='{e(json.dumps(pts))}' role="region" aria-label="Map of India with a pin at each trek location"></div>
       <ul class="map-list">{legend}</ul>
     </div>
   </div>
@@ -229,35 +244,152 @@ def map_section(depth):
 """
 
 
-def profile_graphic():
-    import json
-    prof = json.load(open(os.path.join(os.path.dirname(__file__), "velliangiri_profile.json")))
-    W, H, PAD = 1000, 260, 0
-    xs = [p[0] for p in prof["pts"]]
-    x1, y0, y1 = max(xs), prof["minEle"] - 60, prof["maxEle"] + 40
-    def X(v): return round(PAD + v / x1 * (W - 2 * PAD), 1)
-    def Y(v): return round(H - (v - y0) / (y1 - y0) * (H - 20), 1)
-    line = "M" + " L".join(f"{X(a)} {Y(b)}" for a, b in prof["pts"])
-    area = line + f" L{X(x1)} {H} L{X(0)} {H}Z"
-    data = e(json.dumps({"pts": prof["pts"], "y0": y0, "y1": y1, "H": H}))
-    return f"""<figure class="profile" data-profile="{data}">
-      <figcaption class="profile-head">
-        <span><span class="eyebrow light">Real Thadam data</span><b class="profile-title">Velliangiri Hills, {prof['km']} km one way</b></span>
-        <span class="readout" aria-hidden="true"><b data-p-km>0.00</b> km <span class="sep">·</span> <b data-p-ele>{prof['minEle']}</b> m</span>
-      </figcaption>
-      <div class="profile-plot">
-        <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label="Elevation profile rising from {prof['minEle']} m to {prof['maxEle']:,} m over {prof['km']} km" focusable="false">
-          <defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fbb6c" stop-opacity=".5"/><stop offset="1" stop-color="#9fbb6c" stop-opacity="0"/></linearGradient>
-          <clipPath id="pclip"><rect data-p-clip x="0" y="0" width="0" height="{H}"/></clipPath></defs>
-          <path d="{area}" fill="url(#pf)" clip-path="url(#pclip)"/>
-          <path d="{line}" fill="none" stroke="rgba(242,246,234,.22)" stroke-width="2" vector-effect="non-scaling-stroke"/>
-          <path d="{line}" fill="none" stroke="#c4d99a" stroke-width="3" vector-effect="non-scaling-stroke" clip-path="url(#pclip)"/>
-        </svg>
-        <span class="p-cursor" data-p-cursor aria-hidden="true"></span>
-        <span class="p-dot" data-p-dot aria-hidden="true"></span>
+# ---------- a trail in 3D, with its height profile as the scrubber ----------
+def trail(slug, name, depth, eyebrow, level="h2"):
+    up = "../" * depth
+    r = ROUTES[slug]
+    with open(os.path.join(ROOT, "assets", "3d", slug + ".json"), encoding="utf-8") as f:
+        pts = [(p[3], p[2]) for p in json.load(f)["route"]]
+    W, H = 1000, 200
+    x1 = pts[-1][0]
+    span = max(60, r["hi"] - r["lo"])
+    y0, y1 = r["lo"] - span * .12, r["lo"] + span * 1.08
+    line = "M" + " L".join(f"{a / x1 * W:.1f} {H - (b - y0) / (y1 - y0) * H:.1f}" for a, b in pts)
+    area = f"{line} L{W} {H} L0 {H}Z"
+    start, end = pts[0][1], pts[-1][1]
+    if r["climb"]:
+        going = f"{r['climb']:,} m of climbing one way"
+    else:
+        going = f"{start - end:,} m down one way"
+    data = e(json.dumps({"id": slug, "base": f"{up}assets/3d/", "y0": round(y0, 1), "y1": round(y1, 1), "pts": pts}))
+    cap = f"A mapped route, not a recording of our walk."
+    if r["ex"] > 1.05:
+        cap += f" Heights are drawn {r['ex']:.1f} times taller so the hills read clearly."
+    return f"""<figure class="trail" data-trail="{data}">
+  <figcaption class="trail-head">
+    <div><p class="eyebrow">{e(eyebrow)}</p><{level} class="trail-title">{e(name)}</{level}><p class="trail-from">{e(r['from'][0].upper() + r['from'][1:])} to {e(r['to'])}</p></div>
+    <p class="readout" aria-hidden="true"><span><b data-t-km>0.00</b> km</span><span><b data-t-ele>{start:,}</b> m</span></p>
+  </figcaption>
+  <div class="trail-view"><canvas data-t-canvas tabindex="0" role="img" aria-label="3D model of the hills around {e(name)} with the route drawn on it. Drag, or use the arrow keys, to turn it."></canvas><p class="hint" aria-hidden="true">Drag to turn</p></div>
+  <div class="scrub">
+    <svg viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path class="s-area" d="{area}"/><path class="s-line" d="{line}" vector-effect="non-scaling-stroke"/>
+      <clipPath id="walked"><rect data-t-clip width="0" height="{H}"/></clipPath><g clip-path="url(#walked)"><path class="s-area on" d="{area}"/><path class="s-line on" d="{line}" vector-effect="non-scaling-stroke"/></g>
+    </svg>
+    <span class="s-cursor" aria-hidden="true"></span><span class="s-dot" aria-hidden="true"></span>
+    <input type="range" min="0" max="1000" value="0" step="1" aria-label="Move along the trail to {e(r['to'])}" data-t-range>
+  </div>
+  <div class="trail-foot"><span>Start<b>{start:,} m</b></span><span>{r['km']} km<b>{going}</b></span><span>End<b>{end:,} m</b></span></div>
+  <p class="fine">{cap} <a href="{up}credits/">Map credits</a></p>
+</figure>"""
+
+
+# ---------- home sections ----------
+def hero_section():
+    rot_names = {"katraj-to-sinhagad": "the K2S ridge"}
+    places = [rot_names.get(t["slug"], t["name"]) for t in TREKS]
+    h, r = BY_SLUG["harishchandragad"], ROUTES["harishchandragad"]
+    return f"""<section class="hero" aria-labelledby="hero-h" data-hero>
+  <div class="hero-stick">
+    <div class="hero-3d">
+      <img class="still" data-src="assets/img/hero-still.webp" alt="" width="1600" height="1000">
+      <noscript><img class="still on" src="assets/img/hero-still.webp" alt="" width="1600" height="1000"></noscript>
+      <canvas data-hero-canvas tabindex="0" role="img" aria-label="3D model of the hills at Harishchandragad, a fort in the Sahyadris. Drag, or use the arrow keys, to turn it."></canvas>
+      <span class="hero-shade" aria-hidden="true"></span>
+    </div>
+    <div class="wrap beats">
+      <div class="beat b0" data-beat="0,.2">
+        <p class="eyebrow">Baby Panda Treks · {len(TREKS)} treks and counting</p>
+        <h1 id="hero-h" class="display">Weekends, on&nbsp;foot.</h1>
+        <p class="hero-rot">We've walked to <span class="rot" data-rot='{e(json.dumps(places))}'><span class="rot-word">{e(places[0])}</span></span></p>
+        <p class="hero-sub">Small-group treks to forts, waterfalls and peaks across the Sahyadris, the Eastern Ghats and the Palani Hills.</p>
+        <div class="actions">
+          <a class="btn" href="#treks">Read the trek journal</a>
+          <a class="btn btn-quiet" href="#join">Join the next trek</a>
+        </div>
       </div>
-      <div class="profile-foot"><span>Start · {prof['minEle']} m</span><span>{prof['gain']:,} m of climbing, out and back</span><span>Summit · {prof['maxEle']:,} m</span></div>
-    </figure>"""
+      <div class="beat b1" data-beat=".24,.44">
+        <p class="eyebrow">Trek {h['num']} of {len(TREKS)}</p>
+        <h2 class="h-section">{e(h['name'])}</h2>
+        <p class="lead">{e(h['summary'])}</p>
+      </div>
+      <div class="beat b2" data-beat=".5,.78">
+        <p class="eyebrow">{e(r['from'])} to {e(r['to'])}</p>
+        <p class="big-read" aria-hidden="true"><span><b data-h-km>0.00</b> km</span><span><b data-h-ele>{r['lo']}</b> m high</span></p>
+        <p class="sr">{r['km']} km one way, from {r['lo']} m up to {r['hi']:,} m.</p>
+      </div>
+      <div class="beat b3" data-beat=".86,1.2">
+        <h2 class="display">That's one weekend.</h2>
+        <p class="lead">{r['km']} km and {r['climb']} m of climbing, one way. <a href="treks/{h['slug']}.html">Read about {e(h['name'])}</a></p>
+      </div>
+    </div>
+    <p class="hint hero-hint" aria-hidden="true">Drag the mountain</p>
+  </div>
+</section>
+"""
+
+
+def crew_section():
+    n = len(TREKS)
+    return f"""<section class="crew" id="crew" aria-labelledby="crew-h" data-crew>
+  <div class="crew-stick">
+    <figure class="crew-photo" data-crew-photo>
+      <img class="crew-img" src="assets/img/crew-1100.jpg" srcset="assets/img/crew-1100.jpg 1100w, assets/img/crew-1920.jpg 1920w" sizes="(max-width: 45rem) 170vw, 110vw" alt="The Baby Panda crew seen from behind in silhouette, arms raised, on a misty Sahyadri fort" width="1920" height="964" loading="lazy">
+      <span class="crew-word" aria-hidden="true">THE CREW · THE CREW</span>
+    </figure>
+    <div class="crew-copy wrap">
+      <p class="eyebrow">The crew</p>
+      <h2 id="crew-h" class="h-section">{n} summits. Same arms in the air.</h2>
+      <p class="lead">Wet shoes, misty forts, and a group that's grown with every trek. There's room for you on the next one.</p>
+      <div class="actions"><a class="btn" href="#join">Join the next trek</a><a class="btn btn-quiet" href="#treks">See where we've been</a></div>
+    </div>
+  </div>
+</section>
+<section class="stats wrap" aria-label="At a glance">
+  <div><b data-count="{n}">{n}</b><span>treks so far</span></div>
+  <div><b data-count="3">3</b><span>states</span></div>
+  <div><b data-count="3">3</b><span>mountain ranges</span></div>
+  <div><b data-count="1">1</b><span>app of our own</span></div>
+</section>
+"""
+
+
+def stage_section():
+    items = []
+    for t in TREKS:
+        s = t["slug"]
+        if not has_3d(s):
+            continue
+        r = ROUTES.get(s)
+        item = {"id": s, "name": t["name"], "num": t["num"], "url": f"treks/{s}.html", "place": t["place"]}
+        if r:
+            item.update(way=f"{r['from'][0].upper() + r['from'][1:]} to {r['to']}", km=f"{r['km']:g}", climb=r["climb"], hi=f"{r['hi']:,}", ex=r["ex"])
+        items.append(item)
+    first = items[0]
+    opts = "".join(f'<li><button type="button" data-i="{i}"{" aria-current=true" if not i else ""}><small>{t["num"]}</small>{e(t["name"])}</button></li>' for i, t in enumerate(items))
+    return f"""<section class="stage" id="mountains" aria-labelledby="stage-h" data-stage='{e(json.dumps(items))}'>
+  <div class="stage-in">
+    <canvas data-s-canvas tabindex="0" role="img" aria-label="3D model of the selected trek. Drag, or use the arrow keys, to turn it."></canvas>
+    <div class="wrap stage-top">
+      <h2 id="stage-h" class="h-section">Hold the mountain.</h2>
+      <p class="lead">{len(items)} of our treks, built from real height and satellite data. Pick one, then turn it.</p>
+    </div>
+    <div class="stage-low">
+      <div class="wrap stage-info" aria-live="polite">
+        <div><p class="eyebrow" data-s-way>{e(first['way'])}</p><h3 data-s-name>{e(first['name'])}</h3></div>
+        <dl data-s-facts><div><dt>One way</dt><dd data-s-km>{first['km']} km</dd></div><div><dt>Climb</dt><dd data-s-climb>{first['climb']} m</dd></div><div><dt>Highest point</dt><dd data-s-hi>{first['hi']} m</dd></div></dl>
+        <a class="btn btn-quiet" href="{first['url']}" data-s-link>Read the story</a>
+      </div>
+      <div class="dial">
+        <button type="button" class="dial-arrow" data-s-prev aria-label="Newer trek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+        <ul data-s-dial>{opts}</ul>
+        <button type="button" class="dial-arrow" data-s-next aria-label="Older trek"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+      </div>
+      <p class="wrap fine">Mapped routes, not recordings of our walks. Heights are drawn up to 2.2 times taller. <a href="credits/">Map credits</a></p>
+    </div>
+  </div>
+</section>
+"""
 
 
 def thadam_section(depth):
@@ -269,25 +401,29 @@ def thadam_section(depth):
         ("Check in, check out", "Tell the trail office you've started. If you're overdue, someone knows. Safety features are always free."),
     ]
     items = "".join(f'<li><h3>{e(a)}</h3><p>{e(b)}</p></li>' for a, b in feats)
-    return f"""<section class="thadam" id="thadam" aria-labelledby="thadam-h">
+    screens = [("shot-home", "Find a walk"), ("shot-longwood", "Check the trail"), ("shot-story", "Hear the story")]
+    tabs = "".join(f'<button type="button" data-p-tab="{i}" aria-pressed="{"true" if not i else "false"}">{e(b)}</button>' for i, (_, b) in enumerate(screens))
+    urls = e(json.dumps([f"{up}assets/img/{a}.jpg" for a, _ in screens]))
+    return f"""<section class="section thadam" id="thadam" aria-labelledby="thadam-h">
   <div class="wrap thadam-grid">
     <div class="thadam-copy">
-      <p class="eyebrow light"><img src="{up}assets/img/thadam-icon.svg" alt="" width="28" height="28"> Our app · தடம்</p>
+      <p class="app-tag"><img src="{up}assets/img/icon.svg" alt="" width="44" height="44"><span>Our app<b lang="ta">தடம்</b></span></p>
       <h2 id="thadam-h" class="h-section">Thadam: a trail companion for when the signal drops.</h2>
       <p class="lead">On our treks we kept running into two problems: trail information that was wrong or missing, and no help once the network disappeared. Thadam is our answer, starting with Tamil Nadu's forest and temple trails.</p>
-      <ul class="feats">{items}</ul>
       <div class="actions">
-        <a class="btn btn-light" href="{THADAM}">Get the Android app</a>
-        <span class="note">Android app · Preview build · Tamil, English and 11 more languages</span>
+        <a class="btn" href="{THADAM}">Get the Android app</a>
+        <a class="btn btn-quiet" href="{THADAM}/app/">Open it in the browser</a>
       </div>
+      <p class="fine">Free · Preview build · Tamil, English and 11 more languages</p>
     </div>
-    <div class="phones" aria-label="Thadam screenshots" data-phones>
-      <figure class="phone p1"><img src="{up}assets/img/thadam-home.jpg" alt="Thadam home screen listing Tamil Nadu trails" width="375" height="812" loading="lazy"></figure>
-      <figure class="phone p2"><img src="{up}assets/img/thadam-trail.jpg" alt="Velliangiri Hills trail card with 3D map, 10.57 km distance and 1480 m climb" width="375" height="812" loading="lazy"></figure>
-      <figure class="phone p3"><img src="{up}assets/img/thadam-guide.jpg" alt="Thadam on-trail guide screen" width="375" height="812" loading="lazy"></figure>
+    <div class="phone3d" data-phone='{urls}'>
+      <img src="{up}assets/img/shot-home.jpg" alt="Thadam's home screen, with walks and treks near you" width="780" height="1688" loading="lazy">
+      <canvas tabindex="0" role="img" aria-label="3D phone showing Thadam. Flick it to see the next screen."></canvas>
+      <div class="tabs" role="group" aria-label="Thadam screens">{tabs}</div>
     </div>
+    <ul class="feats">{items}</ul>
   </div>
-  <div class="wrap">{profile_graphic()}</div>
+  <div class="wrap">{trail("velliangiri", "Velliangiri Hills", depth, "Real Thadam data", "h3")}</div>
 </section>
 """
 
@@ -301,75 +437,15 @@ def join_section():
       <p class="lead">We announce every trip on Instagram first. Small groups, pickup points shared with each trip, and no experience needed for most trails.</p>
     </div>
     <ol class="steps">
-      <li><span class="n">1</span><h3>Follow along</h3><p>New treks, dates and pickup points go up on <a href="{IG}" rel="noopener">@babypanda.top</a>.</p></li>
-      <li><span class="n">2</span><h3>Register</h3><p>Sign up on our <a href="{LINKS}">links page</a> and hop into the WhatsApp group. We'll confirm your spot and send the details.</p></li>
-      <li><span class="n">3</span><h3>Show up ready</h3><p>Good shoes, water, a rain layer. Each trek post here says what else to pack.</p></li>
+      <li><h3>Follow along</h3><p>New treks, dates and pickup points go up on <a href="{IG}" rel="noopener">@babypanda.top</a>.</p></li>
+      <li><h3>Register</h3><p>Sign up on our <a href="{LINKS}">links page</a> and hop into the WhatsApp group. We'll confirm your spot and send the details.</p></li>
+      <li><h3>Show up ready</h3><p>Good shoes, water, a rain layer. Each trek post here says what else to pack.</p></li>
     </ol>
-    <div class="contact">
-      <a class="btn" href="{IG}" rel="noopener">Follow on Instagram</a>
-      <p class="muted">Questions? Call {phones}, or message us on Instagram.</p>
+    <div class="actions">
+      <a class="btn" href="{LINKS}">Register for a trek</a>
+      <a class="btn btn-quiet" href="{IG}" rel="noopener">Follow on Instagram</a>
     </div>
-  </div>
-</section>
-"""
-
-
-TRAIL = "M150 900 C 260 820 330 800 420 760 S 600 700 680 640 S 820 560 900 520 S 1010 470 1050 420"
-
-
-def hero_section():
-    import random
-    rnd = random.Random(7)
-    stars = "".join(
-        f'<circle cx="{rnd.randint(0, 1440)}" cy="{rnd.randint(0, 430)}" r="{rnd.choice((0.8, 1, 1.2, 1.6))}" fill="#fff" opacity="{rnd.uniform(.35, .9):.2f}"/>'
-        for _ in range(70)
-    )
-    rot_names = {"katraj-to-sinhagad": "the K2S ridge"}
-    places = [rot_names.get(t["slug"], t["name"]) for t in TREKS]
-    first = e(places[0])
-    ticker_items = "".join(
-        f'<li><a href="treks/{t["slug"]}.html">{e(t["name"])}</a></li>' for t in sorted(TREKS, key=lambda t: t["num"])
-    )
-    import json
-    return f"""<section class="hero" aria-labelledby="hero-h" data-hero>
-  <div class="hero-stage">
-    <svg class="scene" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-      <defs>
-        <linearGradient id="sky-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2a10"/><stop offset=".42" stop-color="#3b5320"/><stop offset=".7" stop-color="#a08a52"/><stop offset="1" stop-color="#f0d6a8"/></linearGradient>
-        <linearGradient id="sky-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#04070a"/><stop offset=".6" stop-color="#0d1610"/><stop offset="1" stop-color="#26301c"/></linearGradient>
-        <radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff3dc" stop-opacity=".95"/><stop offset=".3" stop-color="#f5d9a6" stop-opacity=".45"/><stop offset="1" stop-color="#e8cca2" stop-opacity="0"/></radialGradient>
-        <filter id="soft" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="18"/></filter>
-        <clipPath id="panda-clip"><circle r="17"/></clipPath>
-        <mask id="trail-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="1440" height="900"><path data-trail-draw d="{TRAIL}" fill="none" stroke="#fff" stroke-width="14" stroke-linecap="round"/></mask>
-      </defs>
-      <rect width="1440" height="900" fill="url(#sky-day)"/>
-      <rect width="1440" height="900" fill="url(#sky-night)" data-night/>
-      <g data-stars>{stars}</g>
-      <g data-depth="0.08"><g data-sun><circle cx="1060" cy="360" r="300" fill="url(#glow)"/><circle cx="1060" cy="360" r="50" fill="#fff3dc"/></g></g>
-      <g data-depth="0.18"><path d="M0 520 C 140 470 240 500 360 455 S 560 400 700 430 S 940 350 1060 395 S 1300 360 1440 400 V900 H0Z" fill="#6f7a43" opacity=".6"/></g>
-      <g data-depth="0.3"><g class="mist"><ellipse cx="420" cy="520" rx="380" ry="36" fill="#f5e9d6" opacity=".22" filter="url(#soft)"/><ellipse cx="1180" cy="470" rx="320" ry="30" fill="#f5e9d6" opacity=".18" filter="url(#soft)"/></g></g>
-      <g data-depth="0.38"><path d="M0 610 C 120 560 210 580 320 540 S 520 470 640 500 S 820 430 920 470 S 1000 410 1050 420 C 1120 450 1230 470 1320 450 S 1420 470 1440 480 V900 H0Z" fill="#3d5420"/>
-        <path d="{TRAIL}" fill="none" stroke="#f5e9d6" stroke-width="3.5" stroke-dasharray="2 12" stroke-linecap="round" mask="url(#trail-mask)"/>
-        <g data-trail-flag transform="translate(1050 420)" opacity="0"><path d="M0 0 V-50" stroke="#f5e9d6" stroke-width="3" stroke-linecap="round"/><path d="M0 -50 L32 -39 L0 -28Z" fill="#9fbb6c"/></g>
-        <g data-trail-walker transform="translate(150 900)"><circle data-trail-halo r="26" fill="#fff" opacity=".2"/><circle r="20" fill="#fff"/><image href="assets/img/panda.png" x="-17" y="-17" width="34" height="34" clip-path="url(#panda-clip)" preserveAspectRatio="xMidYMid slice"/></g></g>
-      <g data-depth="0.6"><path d="M0 700 C 160 650 280 690 420 660 S 640 610 780 650 S 1000 600 1140 640 S 1340 610 1440 630 V900 H0Z" fill="#26391a"/></g>
-      <g data-depth="0.85"><path d="M0 790 C 180 750 330 790 520 770 S 820 730 1000 765 S 1300 740 1440 760 V900 H0Z" fill="#162310"/></g>
-      <g data-depth="1"><path d="M0 850 C 220 830 420 860 660 845 S 1100 830 1440 845 V900 H0Z" fill="#0b1206"/></g>
-    </svg>
-    <div class="hero-copy wrap">
-      <p class="eyebrow light rise" style="--i:0"><span class="dot-live" aria-hidden="true"></span> Baby Panda Treks · {len(TREKS)} treks and counting</p>
-      <h1 id="hero-h" class="display"><span class="w"><span style="--i:1">Weekends,</span></span> <span class="w"><span style="--i:2">on</span></span> <span class="w"><span style="--i:3">foot.</span></span></h1>
-      <p class="hero-rot rise" style="--i:4">We've walked to <span class="rot" data-rot='{e(json.dumps(places))}'><span class="rot-word">{first}</span></span></p>
-      <p class="hero-sub rise" style="--i:5">Small-group treks to forts, waterfalls and peaks across the Sahyadris, the Eastern Ghats and the Palani Hills.</p>
-      <div class="actions rise" style="--i:6">
-        <a class="btn btn-light" href="#treks">Read the trek journal</a>
-        <a class="btn btn-glass" href="#join">Join the next trek</a>
-      </div>
-    </div>
-    <nav class="ticker rise" style="--i:7" aria-label="All treks">
-      <ul class="ticker-track">{ticker_items}</ul>
-      <ul class="ticker-track" aria-hidden="true">{ticker_items.replace('<a ', '<a tabindex="-1" ')}</ul>
-    </nav>
+    <p class="fine">Questions? Call {phones}, or message us on Instagram.</p>
   </div>
 </section>
 """
@@ -377,42 +453,15 @@ def hero_section():
 
 # ---------- pages ----------
 def page_home():
-    n = len(TREKS)
     out = head(
         "Baby Panda Treks",
         f"{len(TREKS)} small-group treks so far to forts, waterfalls and peaks across Maharashtra, Tamil Nadu and Andhra Pradesh, plus Thadam, our offline trail companion.",
         "/", 0,
+        preload='<link rel="preload" href="assets/3d/harishchandragad-dawn.webp" as="fetch" type="image/webp" crossorigin>\n<link rel="modulepreload" href="assets/js/relief.js?v=' + V + '">\n',
     )
-    out += '<body class="home">\n' + nav(0)
-    out += f"""<main id="main">
-{hero_section()}
-<section class="crew" id="crew" aria-labelledby="crew-h" data-crew>
-  <div class="crew-stick">
-    <figure class="crew-photo" data-crew-photo>
-      <picture>
-        <source media="(max-width: 700px)" srcset="assets/img/silhouette-1100.jpg">
-        <img class="crew-img" src="assets/img/silhouette-1920.jpg" alt="The Baby Panda crew seen from behind in silhouette, arms raised, on a misty Sahyadri fort" width="1920" height="964" loading="lazy" data-crew-img>
-      </picture>
-      <span class="crew-warm" aria-hidden="true"></span>
-      <span class="crew-word" aria-hidden="true" data-crew-word>THE CREW · THE CREW</span>
-    </figure>
-    <div class="crew-copy wrap">
-      <p class="eyebrow light" data-crew-in style="--d:0">The crew</p>
-      <h2 id="crew-h" class="crew-h" data-crew-in style="--d:1">{n} summits. Same arms in the air.</h2>
-      <p class="crew-p" data-crew-in style="--d:2">Wet shoes, misty forts, and a group that's grown with every trek. There's room for you on the next one.</p>
-      <div class="actions" data-crew-in style="--d:3"><a class="btn btn-light" href="#join">Join the next trek</a><a class="btn btn-glass" href="#treks">See where we've been</a></div>
-    </div>
-  </div>
-</section>
-<section class="stats wrap" aria-label="At a glance">
-  <div><b data-count="{n}">{n}</b><span>treks so far</span></div>
-  <div><b data-count="3">3</b><span>states</span></div>
-  <div><b data-count="3">3</b><span>mountain ranges</span></div>
-  <div><b data-count="1">1</b><span>app in the making</span></div>
-</section>
-"""
-    out += journal(0, limit=6) + map_section(0) + thadam_section(0) + join_section() + faq_section() + "</main>\n" + footer(0)
-    return out
+    out += '<body class="home">\n' + nav(0) + '<main id="main">\n'
+    out += hero_section() + crew_section() + stage_section() + journal(0, limit=6) + map_section(0) + thadam_section(0) + join_section() + faq_section()
+    return out + "</main>\n" + footer(0)
 
 
 FAQS = [
@@ -449,62 +498,68 @@ def page_treks():
         "Every Baby Panda trek so far: Sahyadri forts and canyons, Andhra waterfalls and Kodaikanal forest trails.",
         "/treks/", 1,
     )
-    out += '<body class="list">\n' + nav(1, "treks")
-    out += '<main id="main" class="pad-top">' + journal(1, "h1") + "</main>\n" + footer(1)
-    return out
+    return out + '<body class="list">\n' + nav(1, "treks") + '<main id="main" class="pad-top">' + journal(1, "h1") + "</main>\n" + footer(1)
 
 
 def page_trek(i):
     t = TREKS[i]
+    s = t["slug"]
     when = fmt_date(t["date"])
     prev_t = TREKS[i - 1] if i > 0 else None
     next_t = TREKS[i + 1] if i + 1 < len(TREKS) else None
     facts = "".join(f"<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>" for k, v in t["facts"])
     body = "".join(f"<p>{e(p)}</p>" for p in t["body"])
     links = "".join(
-        f'<a class="btn{" btn-quiet" if j else ""}" href="{u}" rel="noopener">{e(label)} <span aria-hidden="true">↗</span></a>'
+        f'<a class="btn{" btn-quiet" if j else ""}" href="{u}" rel="noopener">{e(label)}</a>'
         for j, (label, u) in enumerate(t["links"])
     )
     meta = [e(t["kind"]), e(t["range"])]
     if when:
         meta.insert(0, f'<time datetime="{t["date"]}">{when}</time>')
-    pn = '<nav class="pn wrap" aria-label="More treks">'
-    pn += (f'<a class="pn-prev" href="{prev_t["slug"]}.html"><span>Newer</span>{e(prev_t["name"])}</a>' if prev_t else "<span></span>")
-    pn += (f'<a class="pn-next" href="{next_t["slug"]}.html"><span>Older</span>{e(next_t["name"])}</a>' if next_t else "<span></span>")
-    pn += "</nav>"
     words = sum(len(p.split()) for p in t["body"]) + len(t["summary"].split())
-    mins = max(1, round(words / 200))
-    meta.append(f"{mins} min read")
-    water = t["kind"] in ("Waterfall", "Rock pool", "Canyon")
+    meta.append(f"{max(1, round(words / 200))} min read")
+
+    def pn_link(o, label, cls):
+        if not o:
+            return "<span></span>"
+        return f'<a class="{cls}" href="{o["slug"]}.html"><span class="pn-img">{picture(o, "../", small=True)}</span><span><small>{label}</small>{e(o["name"])}</span></a>'
+
+    pn = f'<nav class="pn wrap" aria-label="More treks">{pn_link(prev_t, "Newer", "pn-prev")}{pn_link(next_t, "Older", "pn-next")}</nav>'
     byg = [
         "Tell someone at home where you're going and when you expect to be back.",
         "Carry at least two litres of water and something salty to eat.",
         "Wear shoes with real grip; wet rock and laterite are slippery.",
         "Pack out everything you carry in. Leave no trace.",
     ]
-    if water:
+    if t["kind"] in ("Waterfall", "Rock pool", "Canyon"):
         byg.insert(1, "Water levels change fast after rain. If a crossing looks wrong, turn back.")
     if t["range"] == "Sahyadris":
         byg.insert(1, "Monsoon trails are beautiful and slippery. Start early and finish before dark.")
     byg_html = "".join(f"<li>{e(x)}</li>" for x in byg)
     tn = "Tamil Nadu" in t["place"]
     plug = (
-        f'<aside class="plug"><img src="../assets/img/thadam-icon.svg" alt="" width="44" height="44"><div><h2>Trekking in {"Tamil Nadu" if tn else "the hills"}?</h2>'
-        f'<p>Thadam gives you honest trail data and keeps working with no signal.</p><a href="{THADAM}">Get the Android app ↗</a></div></aside>'
+        f'<aside class="plug"><img src="../assets/img/icon.svg" alt="" width="56" height="56"><div><h2>Trekking in {"Tamil Nadu" if tn else "the hills"}?</h2>'
+        f'<p>Thadam gives you honest trail data and keeps working with no signal.</p><a href="{THADAM}">Get the Android app</a></div></aside>'
     )
-    out = head(f"{t['name']} · Baby Panda Treks", t["summary"], f"/treks/{t['slug']}.html", 1)
+    if s in PHOTOS:
+        p = PHOTOS[s]
+        lead_pic = f'<figure class="shot wrap" data-shot><div class="shot-in">{picture(t, "../", eager=True)}</div><figcaption>{e(p["shows"])}. Photo by <a href="{p["source"]}" rel="noopener">{e(p["by"])}</a>, {p["licence"]}</figcaption></figure>'
+    elif has_3d(s):  # a mountain, but no mapped route yet
+        lead_pic = f"""<figure class="shot wrap model" data-model='{e(json.dumps({"id": s, "base": "../assets/3d/"}))}'><div class="shot-in">{picture(t, "../", eager=True)}<canvas tabindex="0" role="img" aria-label="3D model of the hills at {e(t['name'])}. Drag, or use the arrow keys, to turn it."></canvas><p class="hint" aria-hidden="true">Drag to turn</p></div><figcaption>The hills around {e(t['name'])}, from real height and satellite data. Heights are drawn 2.2 times taller. <a href="../credits/">Map credits</a></figcaption></figure>"""
+    else:
+        lead_pic = f'<figure class="shot wrap" data-shot><div class="shot-in">{picture(t, "../", eager=True)}</div></figure>'
+    walk = f'<section class="wrap trail-sec" aria-label="The trail in 3D">{trail(s, t["name"], 1, "Walk it here first")}</section>' if s in ROUTES else ""
+    out = head(f"{t['name']} · Baby Panda Treks", t["summary"], f"/treks/{s}.html", 1)
     out += '<body class="post">\n<div class="progress" aria-hidden="true"><span data-progress></span></div>\n' + nav(1, "treks")
     out += f"""<main id="main">
 <article>
-  <header class="post-hero" data-post-hero>
-    {ridge_art(t, i, "art post-art")}
-    <div class="wrap post-title">
-      <a class="back" href="./">← All treks</a>
-      <p class="eyebrow">{" · ".join(meta)}</p>
-      <h1 class="display">{e(t['name'])}</h1>
-      <p class="post-place">{e(t['place'])}</p>
-    </div>
+  <header class="post-head wrap">
+    <a class="back" href="./">All treks</a>
+    <p class="eyebrow">Trek {t['num']} · {" · ".join(meta)}</p>
+    <h1 class="display">{e(t['name'])}</h1>
+    <p class="post-place">{e(t['place'])}</p>
   </header>
+  {lead_pic}
   <div class="wrap post-grid">
     <div class="prose">
       <p class="lead">{e(t['summary'])}</p>
@@ -516,6 +571,7 @@ def page_trek(i):
       <dl>{facts}</dl>
     </aside>
   </div>
+  {walk}
   <div class="wrap byg-wrap">
     <section class="byg" aria-labelledby="byg-h"><h2 id="byg-h">Before you go</h2><ul>{byg_html}</ul></section>
     {plug}
@@ -524,14 +580,44 @@ def page_trek(i):
 {pn}
 </main>
 """
-    out += footer(1)
-    return out
+    return out + footer(1)
+
+
+def page_credits():
+    rows = "".join(
+        f'<li><img src="../assets/photos/{s}-640.webp" alt="" width="640" height="360" loading="lazy"><div><h3>{e(BY_SLUG[s]["name"])}</h3>'
+        f'<p>“{e(p["title"])}” by {e(p["by"])}, <a href="{p["licence_url"]}" rel="license noopener">{p["licence"]}</a>. <a href="{p["source"]}" rel="noopener">Original on Wikimedia Commons</a></p></div></li>'
+        for s, p in PHOTOS.items()
+    )
+    out = head("Photo and map credits · Baby Panda Treks", "Who took the photos on babypanda.top, and where the maps, heights and satellite pictures come from.", "/credits/", 1)
+    return out + '<body class="credits">\n' + nav(1) + f"""<main id="main" class="pad-top">
+<section class="section"><div class="wrap">
+  <div class="section-head"><h1 class="h-section">Photo and map credits</h1><p class="lead">These people shared their work so that we could use it. Thank you.</p></div>
+  <h2 class="h-sub">Photos</h2>
+  <p class="muted">Every photo is cropped, resized and lightly compressed. Some show a place near the trek rather than the trail itself; the title says what is in the picture. A changed version of a CC BY-SA photo keeps the same licence.</p>
+  <ul class="credit-list">{rows}</ul>
+  <h2 class="h-sub">Mountains, routes and maps</h2>
+  <ul class="plain">
+    <li><b>Colours of the land.</b> <a href="https://s2maps.eu" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016), <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">CC BY 4.0</a>. We changed the colours and lit the hills in Blender.</li>
+    <li><b>Shape of the land.</b> <a href="https://registry.opendata.aws/terrain-tiles/" rel="noopener">Terrain Tiles on AWS</a>, using SRTM data courtesy of the U.S. Geological Survey. We smoothed it and drew the heights taller where the page says so.</li>
+    <li><b>Routes.</b> © <a href="https://www.openstreetmap.org/copyright" rel="noopener">OpenStreetMap contributors</a>, under the ODbL. Heights along each route come from the Copernicus DEM through <a href="https://open-meteo.com/" rel="noopener">Open-Meteo</a>. The routes are mapped, not recorded on our walks, and a guide has not checked them yet. Don't navigate with them.</li>
+    <li><b>Map of our treks.</b> <a href="https://openfreemap.org" rel="noopener">OpenFreeMap</a>, © OpenMapTiles, data from OpenStreetMap, drawn with MapLibre.</li>
+  </ul>
+</div></section>
+</main>
+""" + footer(1)
+
+
+def absolute(s):
+    """404.html is served for any address, so its links start at the root."""
+    for a, b in (('href="./"', 'href="/"'), ('href="./#', 'href="/#'), ('href="treks/', 'href="/treks/'), ('href="credits/', 'href="/credits/'),
+                 ('src="assets/', 'src="/assets/'), ('href="assets/', 'href="/assets/'), ('href="favicon.ico"', 'href="/favicon.ico"')):
+        s = s.replace(a, b)
+    return s
 
 
 def page_404():
-    out = head("Off trail · Baby Panda Treks", "This page doesn't exist.", "/404.html", 0)
-    out = out.replace('href="favicon.ico"', 'href="/favicon.ico"').replace('href="assets/', 'href="/assets/').replace('src="assets/', 'src="/assets/')
-    out += '<body class="nf">\n' + nav(0).replace('href="./"', 'href="/"').replace('href="treks/', 'href="/treks/').replace('src="assets/', 'src="/assets/').replace('href="./#', 'href="/#')
+    out = head("Off trail · Baby Panda Treks", "This page doesn't exist.", "/404.html", 0) + '<body class="nf">\n' + nav(0)
     out += """<main id="main" class="nf-main wrap">
   <p class="eyebrow">404</p>
   <h1 class="display">You've wandered off the trail.</h1>
@@ -539,8 +625,7 @@ def page_404():
   <div class="actions"><a class="btn" href="/treks/">See all treks</a><a class="btn btn-quiet" href="/">Home</a></div>
 </main>
 """
-    out += footer(0).replace('href="./"', 'href="/"').replace('href="treks/', 'href="/treks/').replace('src="assets/', 'src="/assets/').replace('href="./#', 'href="/#')
-    return out
+    return absolute(out + footer(0))
 
 
 def page_join():
@@ -573,5 +658,6 @@ if __name__ == "__main__":
     write("treks/index.html", page_treks())
     for i in range(len(TREKS)):
         write(f"treks/{TREKS[i]['slug']}.html", page_trek(i))
+    write("credits/index.html", page_credits())
     write("404.html", page_404())
     write("join/index.html", page_join())

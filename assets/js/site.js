@@ -1,475 +1,412 @@
-/* Baby Panda Treks: motion and progressive enhancement.
-   Everything here is optional; the pages are complete without it.
-   Motion uses one tiny spring engine (damping ratio + response, Apple-style),
-   so every animation starts from the current value and can be interrupted. */
-(() => {
-  const doc = document.documentElement;
-  const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
-  let reduce = reduceMQ.matches;
-  reduceMQ.addEventListener?.('change', (e) => { reduce = e.matches; });
-  const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/* Baby Panda Treks: motion and 3D.
+   The pages are complete without this file. Everything moves on one small spring engine
+   (damping + response), so any motion can be caught, turned round or thrown at any moment. */
+const doc = document.documentElement;
+const reduce = doc.classList.contains('calm');
+const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const mixn = (a, b, k) => a + (b - a) * k;
 
-  /* ---------- spring engine ---------- */
-  // damping 1 = no overshoot; response = seconds to (mostly) settle.
-  class Spring {
-    constructor(value = 0, { damping = 1, response = 0.4 } = {}) {
-      this.value = value; this.target = value; this.velocity = 0;
-      this.set(damping, response);
-    }
-    set(damping, response) {
-      this.k = Math.pow((2 * Math.PI) / response, 2);
-      this.c = (4 * Math.PI * damping) / response;
-    }
-    to(t) { this.target = t; wake(); return this; }
-    jump(v) { this.value = this.target = v; this.velocity = 0; return this; }
-    step(dt) {
-      const f = -this.k * (this.value - this.target) - this.c * this.velocity;
-      this.velocity += f * dt;
-      this.value += this.velocity * dt;
-    }
-    get settled() { return Math.abs(this.velocity) < 0.001 && Math.abs(this.value - this.target) < 0.001; }
+/* ---------- springs ---------- */
+class Spring {
+  constructor(value = 0, { damping = 1, response = 0.4 } = {}) { this.value = this.target = value; this.velocity = 0; this.set(damping, response); }
+  set(damping, response) { this.k = (2 * Math.PI / response) ** 2; this.c = 4 * Math.PI * damping / response; return this; }
+  to(t) { this.target = t; wake(); return this; }
+  jump(v) { this.value = this.target = v; this.velocity = 0; wake(); return this; }
+  step(dt) { this.velocity += (-this.k * (this.value - this.target) - this.c * this.velocity) * dt; this.value += this.velocity * dt; }
+  get settled() { return Math.abs(this.velocity) < 0.001 && Math.abs(this.value - this.target) < 0.0005; }
+}
+const springs = new Set(), renderers = new Set();
+let running = false, last = 0;
+const spring = (v, o) => { const s = new Spring(v, o); springs.add(s); return s; };
+function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
+function tick(now) {
+  let dt = clamp((now - last) / 1000, 0.001, 0.064); last = now;
+  const n = Math.ceil(dt / 0.008); dt /= n;
+  let busy = false;
+  for (const s of springs) {
+    if (s.settled) { s.value = s.target; s.velocity = 0; continue; }
+    for (let i = 0; i < n; i++) s.step(dt);
+    busy = true;
   }
-  const springs = new Set();
-  const renderers = new Set();
-  let running = false, last = 0;
-  const spring = (v, o) => { const s = new Spring(v, o); springs.add(s); return s; };
-  function wake() { if (!running) { running = true; last = performance.now(); requestAnimationFrame(tick); } }
-  function tick(now) {
-    let dt = Math.min(0.064, (now - last) / 1000); last = now;
-    const n = Math.ceil(dt / 0.008); dt /= n; // sub-steps keep stiff springs stable
-    let busy = false;
-    for (const s of springs) {
-      if (s.settled) { s.value = s.target; s.velocity = 0; continue; }
-      for (let i = 0; i < n; i++) s.step(dt);
-      busy = true;
-    }
-    for (const r of renderers) r();
-    if (busy) requestAnimationFrame(tick); else running = false;
-  }
-  // Scroll-linked work runs on the frame clock, not the scroll event.
-  const scrollJobs = new Set();
-  let scrollQueued = false;
-  const onScrollFrame = () => { scrollQueued = false; for (const j of scrollJobs) j(); };
-  const queueScroll = () => { if (!scrollQueued) { scrollQueued = true; requestAnimationFrame(onScrollFrame); } };
-  addEventListener('scroll', queueScroll, { passive: true });
-  addEventListener('resize', queueScroll);
-  // 0 when el's top hits the bottom of the viewport, 1 when its bottom hits the top
-  const progressThrough = (el) => {
-    const r = el.getBoundingClientRect();
-    return clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);
-  };
+  running = false;
+  for (const r of renderers) r();
+  if (busy && !running) { running = true; requestAnimationFrame(tick); }
+}
+// run fn only on frames where one of these springs changed
+const follow = (list, fn) => {
+  let was = null;
+  renderers.add(() => { const now = list.map((s) => s.value); if (was && now.every((v, i) => v === was[i])) return; was = now; fn(...now); });
+  wake();
+};
+const engine = { spring, renderers, wake, reduce };
 
-  /* ---------- nav material ---------- */
-  const nav = document.querySelector('[data-nav]');
-  if (nav) {
-    const hero = document.querySelector('[data-hero]');
-    const job = () => {
-      const over = hero ? hero.getBoundingClientRect().bottom > 64 : false;
-      nav.classList.toggle('scrolled', scrollY > 8);
-      nav.classList.toggle('on-dark', over);
+/* ---------- work tied to scrolling runs on the frame clock ---------- */
+const jobs = new Set();
+let queued = false;
+const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; for (const j of jobs) j(); }); } };
+addEventListener('scroll', queue, { passive: true });
+addEventListener('resize', queue);
+const onScroll = (fn) => { jobs.add(fn); fn(); };
+const near = (el, fn, rootMargin = '600px 0px') => { const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin }); io.observe(el); };
+const pinned = (el) => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1); };
+const frames = (n) => new Promise((ok) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : ok()); f(); });
+
+/* ---------- 3D: loaded after the words are on screen ---------- */
+let engine3d = null;
+const relief = () => (engine3d ||= import('./relief.js' + new URL(import.meta.url).search));
+const flat = () => {
+  if (doc.classList.contains('no3d')) return;
+  doc.classList.add('no3d');
+  const s = $('.still[data-src]'); if (s) { s.src = s.dataset.src; s.classList.add('on'); }
+  queue();
+};
+const turned = (canvas, box) => canvas.addEventListener('turned', () => box.classList.add('turned'), { once: true });
+const narrow = () => innerWidth < 832;
+
+/* ---------- nav ---------- */
+const nav = $('[data-nav]');
+if (nav) onScroll(() => nav.classList.toggle('scrolled', scrollY > 8));
+
+/* ---------- hero: one mountain, one day, told by scrolling ---------- */
+const hero = $('[data-hero]');
+if (hero) {
+  const beats = $$('[data-beat]', hero).map((el) => ({ el, at: el.dataset.beat.split(',').map(Number) }));
+  const hint = $('.hero-hint', hero), canvas = $('[data-hero-canvas]', hero);
+  const go = spring(0, { damping: 1, response: 0.38 });
+  const still = () => reduce || doc.classList.contains('no3d');
+  follow([go], (p) => {
+    if (still()) p = 0;
+    for (const { el, at: [a, b] } of beats) {
+      const o = Math.min(a ? smooth(a, a + 0.05, p) : 1, 1 - smooth(b - 0.05, b, p));
+      el.style.opacity = o.toFixed(3); el.style.visibility = o < 0.01 ? 'hidden' : 'visible';
+      el.style.translate = `0 ${((p < (a + b) / 2 ? 1 - o : o - 1) * 28 * (a || p > 0.05 ? 1 : 0)).toFixed(1)}px`;
+    }
+    if (hint) hint.style.opacity = p > 0.04 ? 0 : '';
+  });
+  onScroll(() => { const p = still() ? 0 : pinned(hero); if (Math.abs(p - go.target) > 1e-4) go.to(p); });
+  go.jump(go.target);
+
+  (async () => {
+    await frames(2);
+    const { Relief, terrain } = await relief();
+    const base = 'assets/3d/', id = 'harishchandragad';
+    const r = new Relief(canvas, engine);
+    const land = await terrain(base, id, 'dawn');
+    // where the camera stands at each point of the story; w = how closely it follows the walker
+    const keys = [
+      { p: 0, yaw: 0.62, pitch: 0.4, dist: 2.05, w: 0, ox: 0.4, oy: -0.02 },
+      { p: 0.3, yaw: 2.4, pitch: 0.33, dist: 1.36, w: 1, ox: 0.3, oy: 0.12 },
+      { p: 0.74, yaw: 3.0, pitch: 0.3, dist: 1.2, w: 1, ox: 0.3, oy: 0.14 },
+      { p: 1, yaw: 3.9, pitch: 0.42, dist: 2.25, w: 0, ox: 0.16, oy: -0.36 },
+    ];
+    const km = $('[data-h-km]', hero), ele = $('[data-h-ele]', hero);
+    let light = [land.img, land.img, land.img], anchor = go.value;
+    r.show(land, { animate: false });
+    const place = (p) => {
+      let i = 0; while (i < keys.length - 2 && p > keys[i + 1].p) i++;
+      const a = keys[i], b = keys[i + 1], k = smooth(a.p, b.p, p), v = (n) => mixn(a[n], b[n], k);
+      const f = clamp((p - 0.34) / 0.42, 0, 1), here = r.pointAt(f), w = v('w'), small = narrow();
+      r.pose = { yaw: v('yaw'), pitch: v('pitch'), dist: v('dist'), at: [here.x * w, mixn(0.03, here.y, w), here.z * w], ox: small ? 0 : v('ox'), oy: small ? mixn(-0.36, -0.22, w) : v('oy'), fit: small ? 0.86 : 1.15 };
+      r.trail.jump(f);
+      km.textContent = (here.m / 1000).toFixed(2); ele.textContent = Math.round(here.ele).toLocaleString('en-IN');
+      if (!reduce) { if (p < 0.5) r.lights(light[0], light[1], smooth(0.02, 0.38, p)); else r.lights(light[1], light[2], smooth(0.52, 0.94, p)); }
+      r.touch();
     };
-    scrollJobs.add(job); job();
-  }
-
-  /* ---------- hero: parallax ridges + a trail that draws itself ---------- */
-  const hero = document.querySelector('[data-hero]');
-  if (hero) {
-    const layers = [...hero.querySelectorAll('.scene [data-depth]')].map((g) => ({ g, d: +g.dataset.depth }));
-    const px = spring(0, { damping: 1, response: 0.9 });
-    const py = spring(0, { damping: 1, response: 0.9 });
-    let scrollShift = 0;
-    const render = () => {
-      for (const { g, d } of layers) {
-        g.setAttribute('transform', `translate(${(px.value * d * 28).toFixed(2)} ${(py.value * d * 14 + scrollShift * (1 - d) * -0.35).toFixed(2)})`);
-      }
-    };
-    renderers.add(render);
-    if (!reduce && finePointer) {
-      hero.addEventListener('pointermove', (e) => {
-        const r = hero.getBoundingClientRect();
-        px.to(((e.clientX - r.left) / r.width - 0.5) * -2);
-        py.to(((e.clientY - r.top) / r.height - 0.5) * -2);
-      });
-      hero.addEventListener('pointerleave', () => { px.to(0); py.to(0); });
-    }
+    place(still() ? 0 : go.value); follow([go], (p) => place(still() ? 0 : p));
+    addEventListener('resize', () => place(still() ? 0 : go.value));
+    // your turn of the mountain eases back once the story moves on
+    onScroll(() => { if (Math.abs(go.target - anchor) > 0.02) { anchor = go.target; if (r.turn.target || r.tip.target) { r.turn.to(0); r.tip.to(0); } } });
+    turned(canvas, hero);
+    canvas.classList.add('ready');
+    if (!reduce && go.value < 0.1) { r.line.jump(1); r.rise.jump(0); setTimeout(() => { r.rise.to(1); r.line.to(0); }, 350); }
     if (!reduce) {
-      scrollJobs.add(() => {
-        const r = hero.getBoundingClientRect();
-        if (r.bottom < 0) return;
-        scrollShift = clamp(-r.top, 0, r.height);
-        render();
-      });
+      const [day, dusk] = await Promise.all([terrain(base, id, 'day'), terrain(base, id, 'dusk')]);
+      light = [land.img, day.img, dusk.img]; place(go.value);
     }
+  })().catch(flat);
 
-    // Sunrise: the sun climbs from behind the ridge, night fades, stars go out.
-    const sun = hero.querySelector('[data-sun]');
-    const night = hero.querySelector('[data-night]');
-    const stars = hero.querySelector('[data-stars]');
-    const rise = spring(reduce ? 1 : 0, { damping: 1, response: 3.2 });
-    renderers.add(() => {
-      const r = clamp(rise.value, 0, 1);
-      sun.setAttribute('transform', `translate(0 ${(260 * (1 - r)).toFixed(1)})`);
-      night.setAttribute('opacity', (1 - r * 0.97).toFixed(3));
-      stars.setAttribute('opacity', clamp(1 - r * 1.4, 0, 1).toFixed(3));
+  // "We've walked to ...": every place we've been, one after another
+  const rot = $('[data-rot]', hero);
+  if (rot && !reduce) {
+    const names = JSON.parse(rot.dataset.rot);
+    let i = 0, paused = false;
+    rot.parentElement.addEventListener('pointerenter', () => { paused = true; });
+    rot.parentElement.addEventListener('pointerleave', () => { paused = false; });
+    setInterval(() => {
+      if (paused || document.hidden || go.value > 0.15) return;
+      i = (i + 1) % names.length;
+      const old = $('.rot-word:not(.out)', rot), nu = document.createElement('span');
+      nu.className = 'rot-word in'; nu.textContent = names[i];
+      old.classList.add('out'); rot.append(nu); void nu.offsetWidth; nu.classList.remove('in');
+      setTimeout(() => old.remove(), 750);
+    }, 2600);
+  }
+}
+
+/* ---------- crew: a word slides behind the people ---------- */
+const crew = $('[data-crew]');
+if (crew && !reduce) {
+  const photo = $('[data-crew-photo]', crew), go = spring(0, { damping: 1, response: 0.4 });
+  follow([go], (p) => photo.style.setProperty('--p', p.toFixed(4)));
+  onScroll(() => { const r = crew.getBoundingClientRect(); if (r.bottom < -200 || r.top > innerHeight + 200) return; go.to(pinned(crew) * 0.82 + clamp(1 - r.top / innerHeight, 0, 1) * 0.18); });
+  go.jump(go.target);
+}
+
+/* ---------- stage: spin the dial, hold the mountain ---------- */
+const stage = $('[data-stage]');
+if (stage) near(stage, () => (async () => {
+  const items = JSON.parse(stage.dataset.stage), base = 'assets/3d/', canvas = $('[data-s-canvas]', stage);
+  const list = $('[data-s-dial]', stage), buttons = $$('button', list), prev = $('[data-s-prev]', stage), next = $('[data-s-next]', stage);
+  const { Relief, terrain } = await relief();
+  const r = new Relief(canvas, engine);
+  const frame = () => { const s = narrow(); r.pose = { yaw: 0.7, pitch: s ? 0.6 : 0.46, dist: s ? 2.3 : 2.36, at: [0, 0.03, 0], ox: s ? 0 : 0.12, oy: s ? 0.06 : 0.05, fit: s ? 0.9 : 1.35 }; r.touch(); };
+  frame(); addEventListener('resize', frame);
+  r.trail.set(1, 2.6);
+  let current = -1, asked = 0, timer = 0, aim = null, drawing = false;
+  renderers.add(() => { if (drawing && r.mix.value > 0.72 && r.rise.value > 0.72) { drawing = false; r.trail.to(1); } });
+  const load = async (i, first) => {
+    const ask = ++asked;
+    try {
+      const t = await terrain(base, items[i].id);
+      if (ask !== asked) return;
+      r.show(t, { animate: !first });
+      if (reduce) r.trail.jump(1); else { r.trail.jump(0); drawing = true; }
+      canvas.style.opacity = '';
+      if (!navigator.connection?.saveData) for (const n of [i + 1, i - 1]) if (items[n]) terrain(base, items[n].id).catch(() => {});
+    } catch { if (first) throw new Error('no terrain'); }
+  };
+  const select = (i, first) => {
+    if (i === current) return;
+    current = i;
+    const it = items[i];
+    buttons.forEach((b, n) => (n === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
+    $('[data-s-name]', stage).textContent = it.name;
+    $('[data-s-way]', stage).textContent = it.way || `${it.place}. Route not mapped yet`;
+    $('[data-s-facts]', stage).hidden = !it.km;
+    if (it.km) {
+      $('[data-s-km]', stage).textContent = `${it.km} km`; $('[data-s-climb]', stage).textContent = it.climb ? `${it.climb.toLocaleString('en-IN')} m` : 'Downhill'; $('[data-s-hi]', stage).textContent = `${it.hi} m`;
+    }
+    const a = $('[data-s-link]', stage); a.href = it.url; a.setAttribute('aria-label', `Read the story of ${it.name}`);
+    prev.disabled = !i; next.disabled = i === items.length - 1;
+    clearTimeout(timer);
+    if (!first) timer = setTimeout(() => load(i), aim === null ? 110 : 0);
+  };
+  const middle = (b) => b.offsetLeft - list.offsetLeft + b.offsetWidth / 2 - list.clientWidth / 2;
+  const bring = (i) => { i = clamp(i, 0, items.length - 1); aim = i; select(i); list.scrollTo({ left: middle(buttons[i].parentElement), behavior: reduce ? 'auto' : 'smooth' }); };
+  list.addEventListener('scroll', () => {
+    if (aim !== null) return;
+    const x = list.scrollLeft; let best = 0, gap = Infinity;
+    buttons.forEach((b, i) => { const d = Math.abs(middle(b.parentElement) - x); if (d < gap) { gap = d; best = i; } });
+    select(best);
+  }, { passive: true });
+  for (const ev of ['pointerdown', 'wheel', 'touchstart']) list.addEventListener(ev, () => { aim = null; }, { passive: true }); // your hand wins
+  list.addEventListener('scrollend', () => { aim = null; });
+  buttons.forEach((b, i) => b.addEventListener('click', () => bring(i)));
+  prev.addEventListener('click', () => bring(current - 1)); next.addEventListener('click', () => bring(current + 1));
+  if (fine) { // a mouse can throw the dial too
+    let id = null, x0 = 0, s0 = 0, moved = false, hist = [];
+    list.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse' || e.button) return; id = e.pointerId; x0 = e.clientX; s0 = list.scrollLeft; moved = false; hist = [[e.timeStamp, x0]]; });
+    addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return; const dx = e.clientX - x0;
+      if (!moved && Math.abs(dx) < 6) return;
+      moved = true; list.style.scrollSnapType = 'none'; list.scrollLeft = s0 - dx; hist.push([e.timeStamp, e.clientX]); if (hist.length > 6) hist.shift();
     });
-
-    // Trail: the mask path draws, the panda rides the leading edge, the flag is planted at the summit.
-    const draw = hero.querySelector('[data-trail-draw]');
-    const walker = hero.querySelector('[data-trail-walker]');
-    const flag = hero.querySelector('[data-trail-flag]');
-    if (draw && walker) {
-      const L = draw.getTotalLength();
-      draw.style.strokeDasharray = `${L} ${L}`;
-      const prog = spring(reduce ? 1 : 0, { damping: 1, response: reduce ? 0.01 : 3.4 });
-      const flagS = spring(reduce ? 1 : 0, { damping: 0.7, response: 0.5 }); // a little bounce: the flag is planted
-      let planted = reduce;
-      renderers.add(() => {
-        const p = clamp(prog.value, 0, 1);
-        draw.style.strokeDashoffset = (L * (1 - p)).toFixed(1);
-        const pt = draw.getPointAtLength(L * p);
-        // bob a little as it walks
-        const bob = Math.sin(p * 60) * 2.2 * (1 - p * p);
-        walker.setAttribute('transform', `translate(${pt.x.toFixed(1)} ${(pt.y - 22 + bob).toFixed(1)})`);
-        if (p > 0.985 && !planted) { planted = true; flagS.to(1); }
-        const f = flagS.value;
-        flag.setAttribute('opacity', clamp(f, 0, 1).toFixed(2));
-        flag.setAttribute('transform', `translate(1050 420) scale(${clamp(f, 0, 1.3).toFixed(3)})`);
-      });
-      if (!reduce) {
-        setTimeout(() => rise.to(1), 250);
-        setTimeout(() => prog.to(1), 1300);
-      }
-    }
-
-    // "We've walked to …": cycle through every place we've been.
-    const rot = hero.querySelector('[data-rot]');
-    if (rot && !reduce) {
-      const names = JSON.parse(rot.dataset.rot);
-      let i = 0;
-      const w = spring(rot.offsetWidth, { damping: 1, response: 0.45 });
-      renderers.add(() => { rot.style.width = w.value.toFixed(1) + 'px'; });
-      const measure = (el) => { el.style.position = 'absolute'; const x = el.offsetWidth; el.style.position = ''; return x; };
-      let paused = false;
-      rot.closest('.hero-rot').addEventListener('pointerenter', () => { paused = true; });
-      rot.closest('.hero-rot').addEventListener('pointerleave', () => { paused = false; });
-      setInterval(() => {
-        if (paused || document.hidden) return;
-        i = (i + 1) % names.length;
-        const old = rot.querySelector('.rot-word:not(.out)');
-        const nu = document.createElement('span');
-        nu.className = 'rot-word in';
-        nu.textContent = names[i];
-        rot.append(nu);
-        w.to(measure(nu));
-        requestAnimationFrame(() => { nu.classList.remove('in'); old.classList.add('out'); });
-        setTimeout(() => old.remove(), 700);
-      }, 2600);
-    }
-    if (!reduce) doc.classList.add('motion');
-  }
-
-  /* ---------- crew: the camera eases back while a giant word slides behind the team ---------- */
-  const crew = document.querySelector('[data-crew]');
-  if (crew) {
-    const photo = crew.querySelector('[data-crew-photo]');
-    if (reduce) { crew.classList.add('shown'); }
-    else {
-      // Scroll progress, smoothed by a critically damped spring so wheel steps glide
-      const prog = spring(0, { damping: 1, response: 0.4 });
-      renderers.add(() => photo.style.setProperty('--p', clamp(prog.value, 0, 1).toFixed(4)));
-      const job = () => {
-        const r = crew.getBoundingClientRect();
-        const span = r.height - innerHeight;
-        const p = clamp(-r.top / Math.max(1, span), 0, 1);
-        // let the scene start moving as it scrolls into view, not only once pinned
-        const enter = clamp((innerHeight - r.top) / innerHeight, 0, 1);
-        prog.to(p * 0.85 + enter * 0.15);
-        if (enter > 0.55) crew.classList.add('shown');
-      };
-      scrollJobs.add(job); job();
-      prog.jump(prog.target); wake();
-    }
-  }
-
-  /* ---------- reveal on scroll (only things below the fold, so nothing flashes) ---------- */
-  const io = 'IntersectionObserver' in window && !reduce
-    ? new IntersectionObserver((entries) => {
-        for (const en of entries) if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-      }, { rootMargin: '0px 0px -10% 0px' })
-    : null;
-  if (io) {
-    doc.classList.add('js');
-    let row = 0, lastTop = null;
-    document.querySelectorAll('.card, .steps li, .faq details, .feats li, .map-wrap, .section-head, .profile, .stats div').forEach((el) => {
-      const top = el.getBoundingClientRect().top;
-      if (top <= innerHeight) return;
-      row = top === lastTop ? row + 1 : 0; lastTop = top;
-      el.style.setProperty('--stagger', `${Math.min(row, 4) * 70}ms`);
-      el.classList.add('reveal'); io.observe(el);
-    });
-  }
-
-  /* ---------- stats: count up with a spring when they arrive ---------- */
-  const counts = [...document.querySelectorAll('[data-count]')];
-  if (counts.length && 'IntersectionObserver' in window && !reduce) {
-    const cio = new IntersectionObserver((ents) => {
-      ents.forEach((en) => {
-        if (!en.isIntersecting) return;
-        cio.unobserve(en.target);
-        const el = en.target, end = +el.dataset.count;
-        const s = spring(0, { damping: 1, response: 1.1 });
-        const r = () => { el.textContent = Math.round(s.value); };
-        renderers.add(r); s.to(end);
-      });
-    }, { threshold: 0.6 });
-    counts.forEach((el) => { el.textContent = '0'; cio.observe(el); });
-  }
-
-  /* ---------- trek cards: tilt toward the pointer, ridges shift in depth ---------- */
-  if (finePointer && !reduce) {
-    document.querySelectorAll('.card > a').forEach((a) => {
-      const rx = spring(0, { damping: 1, response: 0.45 });
-      const ry = spring(0, { damping: 1, response: 0.45 });
-      const lift = spring(0, { damping: 1, response: 0.35 });
-      const groups = [...a.querySelectorAll('.card-art [data-depth]')].map((g) => ({ g, d: +g.dataset.depth }));
-      a.classList.add('tilt');
-      const render = () => {
-        if (lift.settled && Math.abs(lift.value) < 0.001 && rx.settled && ry.settled && !a.matches(':hover')) {
-          a.style.transform = ''; return;
-        }
-        a.style.transform = `perspective(900px) translateY(${(-6 * lift.value).toFixed(2)}px) rotateX(${rx.value.toFixed(3)}deg) rotateY(${ry.value.toFixed(3)}deg)`;
-        a.style.boxShadow = lift.value > 0.01 ? `0 2px 4px rgba(31,27,22,${(.08 * lift.value).toFixed(3)}), 0 ${(8 + 14 * lift.value).toFixed(1)}px ${(24 + 20 * lift.value).toFixed(1)}px rgba(31,27,22,${(.08 + .08 * lift.value).toFixed(3)})` : '';
-        for (const { g, d } of groups) g.setAttribute('transform', `translate(${(ry.value * d * 1.6).toFixed(2)} ${(-rx.value * d * 1.2).toFixed(2)})`);
-      };
-      renderers.add(render);
-      a.addEventListener('pointerenter', () => lift.to(1));
-      a.addEventListener('pointermove', (e) => {
-        const r = a.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width - 0.5;
-        const y = (e.clientY - r.top) / r.height - 0.5;
-        ry.to(x * 7); rx.to(-y * 6); // independent X and Y springs
-      });
-      a.addEventListener('pointerleave', () => { rx.to(0); ry.to(0); lift.to(0); });
-      a.addEventListener('pointerdown', () => lift.to(0.4)); // press feedback on pointer-down
-      a.addEventListener('pointerup', () => lift.to(1));
-    });
-  }
-
-  /* ---------- segmented filter: the pill is a spring, so rapid taps redirect it mid-flight ---------- */
-  const seg = document.querySelector('[data-seg]');
-  const grid = document.querySelector('[data-grid]');
-  if (seg && grid) {
-    const pill = seg.querySelector('.seg-pill');
-    const buttons = [...seg.querySelectorAll('button')];
-    const sx = spring(0, { damping: 1, response: 0.35 });
-    const sw = spring(0, { damping: 1, response: 0.35 });
-    renderers.add(() => { pill.style.width = sw.value + 'px'; pill.style.transform = `translateX(${sx.value}px)`; });
-    const place = (btn, instant) => {
-      if (instant || reduce) { sx.jump(btn.offsetLeft); sw.jump(btn.offsetWidth); wake(); }
-      else { sx.to(btn.offsetLeft); sw.to(btn.offsetWidth); }
+    const up = (e) => {
+      if (e.pointerId !== id) return; id = null; if (!moved) return;
+      const [ta, xa] = hist[0], [tb, xb] = hist.at(-1), v = e.timeStamp - tb > 80 ? 0 : (xb - xa) / Math.max(1, tb - ta) * 1000;
+      const land = list.scrollLeft - v / 1000 * 0.995 / 0.005; let best = 0, gap = Infinity;
+      buttons.forEach((b, i) => { const d = Math.abs(middle(b.parentElement) - land); if (d < gap) { gap = d; best = i; } });
+      bring(best); setTimeout(() => { list.style.scrollSnapType = ''; }, 700);
     };
-    let current = buttons.find((b) => b.getAttribute('aria-selected') === 'true');
-    // Home page shows the first N of each filter; "View more" opens the rest in place.
-    const limit = +grid.dataset.limit || Infinity;
-    const moreRow = grid.parentElement.querySelector('[data-more-row]');
-    const moreBtn = moreRow?.querySelector('[data-more]');
-    const moreLabel = moreRow?.querySelector('[data-more-label]');
-    const expanded = {};
-    const rangeName = (f) => buttons.find((b) => b.dataset.filter === f).firstChild.textContent.trim();
-    const apply = (animate) => {
-      const f = current.dataset.filter;
-      const open = !!expanded[f];
-      let match = 0, k = 0;
-      grid.querySelectorAll('.card').forEach((c) => {
-        const inRange = f === 'all' || c.dataset.range === f;
-        const show = inRange && (open || match < limit);
-        if (inRange) match++;
-        if (show && c.hidden) {
-          c.hidden = false;
-          if (animate && !reduce) { c.classList.remove('in', 'pop'); c.style.setProperty('--stagger', `${Math.min(k, 6) * 45}ms`); void c.offsetWidth; c.classList.add('pop'); }
-        } else if (!show) c.hidden = true;
-        if (show) { c.classList.add('in'); k++; }
-      });
-      if (moreRow) {
-        const extra = match - limit;
-        moreRow.hidden = extra <= 0;
-        if (extra > 0) {
-          moreBtn.setAttribute('aria-expanded', String(open));
-          moreLabel.textContent = open ? 'Show fewer' : (f === 'all' ? `View ${extra} more treks` : `View ${extra} more in the ${rangeName(f)}`);
-          moreBtn.setAttribute('href', moreBtn.getAttribute('href').split('#')[0] + (f === 'all' ? '' : '#' + f));
-        }
-      }
-    };
-    if (moreBtn) {
-      moreBtn.setAttribute('role', 'button');
-      moreBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        const f = current.dataset.filter;
-        expanded[f] = !expanded[f];
-        apply(true);
-        // Collapsing: bring the button back into view so the page doesn't jump away from it
-        if (!expanded[f]) moreRow.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
-      });
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+    list.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+  }
+  turned(canvas, stage);
+  select(0, true); list.scrollLeft = middle(buttons[0].parentElement);
+  await load(0, true);
+  if (!reduce) { r.rise.jump(0); r.line.jump(1); new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); r.rise.to(1); r.line.to(0); } }, { threshold: 0.45 }).observe(canvas); }
+})().catch(flat), '1200px 0px');
+
+/* ---------- a trail: the height profile is the handle, the mountain follows ---------- */
+$$('[data-trail]').forEach((box) => {
+  const d = JSON.parse(box.dataset.trail), pts = d.pts, total = pts.at(-1)[0];
+  const range = $('[data-t-range]', box), clip = $('[data-t-clip]', box), scrub = $('.scrub', box), dot = $('.s-dot', box), cur = $('.s-cursor', box);
+  const km = $('[data-t-km]', box), ele = $('[data-t-ele]', box), canvas = $('[data-t-canvas]', box);
+  const f = spring(reduce ? 1 : 0, { damping: 1, response: 0.4 });
+  let mine = false, rel = null;
+  const eleAt = (m) => { let i = 1; while (i < pts.length - 1 && pts[i][0] < m) i++; const [a, b] = pts[i - 1], [c, e] = pts[i]; return b + (e - b) * clamp((m - a) / Math.max(1, c - a), 0, 1); };
+  const draw = () => {
+    const p = clamp(f.value, 0, 1), m = p * total, h = eleAt(m), w = scrub.clientWidth, H = scrub.clientHeight;
+    clip.setAttribute('width', (p * 1000).toFixed(1));
+    dot.style.transform = `translate(${(p * w).toFixed(1)}px,${((1 - (h - d.y0) / (d.y1 - d.y0)) * H).toFixed(1)}px)`; cur.style.transform = `translateX(${(p * w).toFixed(1)}px)`;
+    km.textContent = (m / 1000).toFixed(2); ele.textContent = Math.round(h).toLocaleString('en-IN');
+    if (!mine) range.value = Math.round(p * 1000);
+    range.setAttribute('aria-valuetext', `${(m / 1000).toFixed(1)} kilometres, ${Math.round(h)} metres high`);
+    if (rel) { rel.trail.jump(p); rel.pose.yaw = 0.35 + p * 0.7; rel.touch(); }
+  };
+  follow([f], draw); addEventListener('resize', draw);
+  range.addEventListener('input', () => { mine = true; f.jump(range.value / 1000); }); // glued to the finger
+  if (!reduce) onScroll(() => { if (mine) return; const r = box.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return; f.to(clamp((innerHeight * 0.62 - r.top) / (r.height * 0.72), 0, 1)); });
+  near(box, () => (async () => {
+    const { Relief, terrain } = await relief();
+    rel = new Relief(canvas, engine);
+    const frame = () => { rel.pose = { ...rel.pose, pitch: narrow() ? 0.62 : 0.5, dist: narrow() ? 2.25 : 2.1, at: [0, 0.03, 0], fit: 1.1, oy: 0.04 }; };
+    frame(); addEventListener('resize', frame);
+    rel.show(await terrain(d.base, d.id), { animate: false }); draw(); turned(canvas, box); canvas.classList.add('ready');
+    if (!reduce) { rel.rise.jump(0); near(canvas, () => rel.rise.to(1), '-20% 0px'); }
+  })().catch(flat));
+});
+
+/* ---------- a mountain with no mapped route ---------- */
+$$('[data-model]').forEach((box) => near(box, () => (async () => {
+  const d = JSON.parse(box.dataset.model), canvas = $('canvas', box), { Relief, terrain } = await relief();
+  const r = new Relief(canvas, engine);
+  r.pose = { yaw: 0.6, pitch: 0.42, dist: 2.0, at: [0, 0.04, 0], ox: 0, oy: 0.02, fit: 1.15 };
+  r.show(await terrain(d.base, d.id), { animate: false }); turned(canvas, box); await frames(2); box.classList.add('ready');
+})().catch(flat)));
+
+/* ---------- Thadam on a phone you can flick ---------- */
+const phoneBox = $('[data-phone]');
+if (phoneBox) near(phoneBox, () => (async () => {
+  const canvas = $('canvas', phoneBox), tabs = $$('[data-p-tab]', phoneBox), { Phone } = await relief();
+  const ph = new Phone(canvas, JSON.parse(phoneBox.dataset.phone), engine);
+  const mark = (i) => tabs.forEach((b, n) => b.setAttribute('aria-pressed', String(n === i)));
+  const step = (dir) => { ph.go(ph.index + dir, dir); mark(ph.index); };
+  ph.onPick = mark; ph.onTap = () => step(1); ph.onKey = step;
+  tabs.forEach((b, i) => b.addEventListener('click', () => { ph.go(i, i < ph.index ? -1 : 1); mark(i); }));
+  await ph.load(); await frames(2); phoneBox.classList.add('ready');
+  if (!reduce && phoneBox.getBoundingClientRect().top > innerHeight) { ph.yaw.jump(ph.rest - 2.2); near(canvas, () => { ph.yaw.set(1, 1.1); ph.yaw.to(ph.rest); }, '-25% 0px'); }
+})().catch(flat));
+
+/* ---------- things arrive as you reach them (never anything already on screen) ---------- */
+if (!reduce) {
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+  let row = 0, was = null;
+  $$('.card, .steps li, .faq details, .feats li, .map-wrap, .section-head').forEach((el) => {
+    const top = Math.round(el.getBoundingClientRect().top);
+    if (top <= innerHeight) return;
+    row = top === was ? row + 1 : 0; was = top;
+    el.style.setProperty('--stagger', `${Math.min(row, 4) * 70}ms`); el.classList.add('reveal'); io.observe(el);
+  });
+  const cio = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return; cio.unobserve(e.target);
+    const s = spring(0, { damping: 1, response: 1.1 }); follow([s], (v) => { e.target.textContent = Math.round(v); }); s.to(+e.target.dataset.count);
+  }), { threshold: 0.6 });
+  $$('[data-count]').forEach((el) => { if (el.getBoundingClientRect().top > innerHeight) { el.textContent = '0'; cio.observe(el); } });
+}
+
+/* ---------- cards lean towards the pointer; the photo sits deeper than its frame ---------- */
+if (fine && !reduce) $$('.card > a').forEach((a) => {
+  const rx = spring(0, { response: 0.45 }), ry = spring(0, { response: 0.45 }), art = $('.card-art', a);
+  a.classList.add('tilt');
+  follow([rx, ry], (x, y) => {
+    a.style.transform = Math.abs(x) + Math.abs(y) < 0.002 ? '' : `rotateX(${x.toFixed(3)}deg) rotateY(${y.toFixed(3)}deg)`;
+    art.style.setProperty('--mx', `${(-y * 1.5).toFixed(2)}px`); art.style.setProperty('--my', `${(x * 1.5).toFixed(2)}px`);
+  });
+  a.addEventListener('pointermove', (e) => { const r = art.getBoundingClientRect(); ry.to(clamp((e.clientX - r.left) / r.width - 0.5, -0.5, 0.5) * 7); rx.to(clamp((e.clientY - r.top) / r.height - 0.5, -0.5, 0.5) * -6); });
+  a.addEventListener('pointerleave', () => { rx.to(0); ry.to(0); });
+});
+
+/* ---------- filter: the pill is a spring, so quick taps redirect it mid-way ---------- */
+const seg = $('[data-seg]'), grid = $('[data-grid]');
+if (seg && grid) {
+  const pill = $('.seg-pill', seg), buttons = $$('button', seg), limit = +grid.dataset.limit || Infinity;
+  const sx = spring(0, { response: 0.35 }), sw = spring(0, { response: 0.35 });
+  follow([sx, sw], (x, w) => { pill.style.width = `${w}px`; pill.style.transform = `translateX(${x}px)`; });
+  const place = (b, now) => { if (now || reduce) { sx.jump(b.offsetLeft); sw.jump(b.offsetWidth); } else { sx.to(b.offsetLeft); sw.to(b.offsetWidth); } };
+  const row = $('[data-more-row]'), more = row && $('[data-more]', row), label = row && $('[data-more-label]', row), open = {};
+  let current = buttons.find((b) => b.dataset.filter === location.hash.slice(1)) || buttons[0];
+  const mark = () => buttons.forEach((b) => { b.setAttribute('aria-selected', String(b === current)); b.tabIndex = b === current ? 0 : -1; });
+  const apply = (animate) => {
+    const f = current.dataset.filter; let match = 0, k = 0;
+    $$('.card', grid).forEach((c) => {
+      const mine = f === 'all' || c.dataset.range === f, show = mine && (open[f] || match < limit);
+      if (mine) match++;
+      if (show && c.hidden && animate && !reduce) { c.classList.remove('reveal', 'pop'); c.style.setProperty('--stagger', `${Math.min(k, 6) * 45}ms`); void c.offsetWidth; c.classList.add('pop'); }
+      c.hidden = !show;
+      if (show) { if (animate) c.classList.add('in'); k++; }
+    });
+    if (!row) return;
+    const extra = match - limit; row.hidden = extra <= 0;
+    if (extra > 0) {
+      more.setAttribute('aria-expanded', String(!!open[f]));
+      label.textContent = open[f] ? 'Show fewer' : f === 'all' ? `See ${extra} more treks` : `See ${extra} more in the ${current.firstChild.textContent.trim()}`;
     }
-    const select = (btn, focus) => {
-      if (btn === current) return;
-      current = btn;
-      buttons.forEach((b) => { b.setAttribute('aria-selected', String(b === btn)); b.tabIndex = b === btn ? 0 : -1; });
-      place(btn);
-      if (focus) btn.focus();
-      apply(true);
-    };
-    // /treks/#sahyadris opens on that range (the home page's no-JS "View more" link lands here)
-    const fromHash = buttons.find((b) => b.dataset.filter === location.hash.slice(1));
-    if (fromHash && fromHash !== current) {
-      current = fromHash;
-      buttons.forEach((b) => { b.setAttribute('aria-selected', String(b === fromHash)); b.tabIndex = b === fromHash ? 0 : -1; });
-    }
-    apply(false);
-    buttons.forEach((b) => {
-      b.addEventListener('pointerdown', (e) => { if (e.button === 0) select(b); }); // respond on press
-      b.addEventListener('click', () => select(b));
-    });
-    seg.addEventListener('keydown', (e) => {
-      const i = buttons.indexOf(current);
-      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      if (d) { e.preventDefault(); select(buttons[(i + d + buttons.length) % buttons.length], true); }
-    });
-    const init = () => place(current, true);
-    init();
-    addEventListener('resize', init);
-    document.fonts?.ready.then(init);
-  }
-
-  /* ---------- Thadam: phones fan out as the section scrolls in ---------- */
-  const phones = document.querySelector('[data-phones]');
-  if (phones && !reduce) {
-    const [p1, p2, p3] = phones.querySelectorAll('.phone');
-    const job = () => {
-      const p = clamp((progressThrough(phones) - 0.12) / 0.4, 0, 1);
-      const e = 1 - Math.pow(1 - p, 3);
-      phones.style.setProperty('--fan', e.toFixed(4));
-    };
-    scrollJobs.add(job); job();
-  }
-
-  /* ---------- Thadam: elevation profile scrubs with scroll ---------- */
-  const prof = document.querySelector('[data-profile]');
-  if (prof) {
-    const data = JSON.parse(prof.dataset.profile);
-    const pts = data.pts, total = pts[pts.length - 1][0];
-    const clip = prof.querySelector('[data-p-clip]');
-    const dot = prof.querySelector('[data-p-dot]');
-    const cur = prof.querySelector('[data-p-cursor]');
-    const km = prof.querySelector('[data-p-km]');
-    const ele = prof.querySelector('[data-p-ele]');
-    const plot = prof.querySelector('.profile-plot');
-    const s = spring(0, { damping: 1, response: 0.5 }); // smooths scroll jitter, still tracks closely
-    const eleAt = (d) => {
-      let i = 1; while (i < pts.length - 1 && pts[i][0] < d) i++;
-      const [a0, e0] = pts[i - 1], [a1, e1] = pts[i];
-      return e0 + (e1 - e0) * ((d - a0) / Math.max(1, a1 - a0));
-    };
-    renderers.add(() => {
-      const p = clamp(s.value, 0, 1);
-      const d = p * total, el = eleAt(d);
-      clip.setAttribute('width', (p * 1000).toFixed(1));
-      const w = plot.clientWidth, h = plot.clientHeight;
-      const y = (1 - (el - data.y0) / (data.y1 - data.y0) * ((data.H - 20) / data.H)) * h;
-      dot.style.transform = `translate(${(p * w).toFixed(1)}px, ${y.toFixed(1)}px)`;
-      cur.style.transform = `translateX(${(p * w).toFixed(1)}px)`;
-      km.textContent = (d / 1000).toFixed(2);
-      ele.textContent = Math.round(el).toLocaleString('en-IN');
-    });
-    if (reduce) { s.jump(1); wake(); }
-    else {
-      const job = () => s.to(clamp((progressThrough(prof) - 0.18) / 0.5, 0, 1));
-      scrollJobs.add(job); job();
-    }
-  }
-
-  /* ---------- trek post: parallax header + reading progress ---------- */
-  const postHero = document.querySelector('[data-post-hero]');
-  if (postHero && !reduce) {
-    const groups = [...postHero.querySelectorAll('[data-depth]')].map((g) => ({ g, d: +g.dataset.depth }));
-    const title = postHero.querySelector('.post-title');
-    scrollJobs.add(() => {
-      const y = scrollY;
-      if (y > postHero.offsetHeight + 200) return;
-      for (const { g, d } of groups) g.setAttribute('transform', `translate(0 ${(y * (1 - d) * 0.18).toFixed(2)})`);
-      title.style.transform = `translateY(${(y * 0.25).toFixed(1)}px)`;
-      title.style.opacity = clamp(1 - y / (postHero.offsetHeight * 0.8), 0, 1).toFixed(3);
+  };
+  if (more) {
+    more.setAttribute('role', 'button');
+    more.addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); more.click(); } });
+    more.addEventListener('click', (e) => {
+      e.preventDefault(); const f = current.dataset.filter; open[f] = !open[f]; apply(true); queue();
+      if (!open[f]) row.scrollIntoView({ block: 'center', behavior: 'auto' });
     });
   }
-  const bar = document.querySelector('[data-progress]');
-  if (bar) {
-    const art = document.querySelector('article');
-    scrollJobs.add(() => {
-      const r = art.getBoundingClientRect();
-      const p = clamp(-r.top / Math.max(1, r.height - innerHeight), 0, 1);
-      bar.style.transform = `scaleX(${p.toFixed(4)})`;
+  const select = (b, focus) => { if (b === current) return; current = b; mark(); place(b); if (focus) b.focus(); b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' }); apply(true); queue(); };
+  mark(); apply(false);
+  const hint = () => seg.classList.toggle('has-more', seg.scrollLeft + seg.clientWidth < seg.scrollWidth - 4);
+  seg.addEventListener('scroll', hint, { passive: true }); addEventListener('resize', hint); hint();
+  buttons.forEach((b) => { b.addEventListener('pointerdown', (e) => { if (!e.button && e.pointerType === 'mouse') select(b); }); b.addEventListener('click', () => select(b)); });
+  seg.addEventListener('keydown', (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); select(buttons[(buttons.indexOf(current) + d + buttons.length) % buttons.length], true); } });
+  const init = () => place(current, true);
+  init(); addEventListener('resize', init); document.fonts?.ready.then(init);
+}
+
+/* ---------- reading progress ---------- */
+const bar = $('[data-progress]');
+if (bar) { const art = $('article'); onScroll(() => { bar.style.transform = `scaleX(${pinned(art).toFixed(4)})`; }); }
+
+/* ---------- map: MapLibre + OpenFreeMap, fetched only when you get near it ---------- */
+const mapEl = $('[data-map]');
+if (mapEl) {
+  const VER = '4.7.1', load = () => new Promise((ok, no) => {
+    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `https://unpkg.com/maplibre-gl@${VER}/dist/maplibre-gl.css` });
+    document.head.prepend(css);
+    document.head.append(Object.assign(document.createElement('script'), { src: `https://unpkg.com/maplibre-gl@${VER}/dist/maplibre-gl.js`, onload: ok, onerror: no }));
+  });
+  // the stock dark style is nearly black on black, so repaint land, sea and names in the site's own colours
+  const style = () => fetch('https://tiles.openfreemap.org/styles/dark').then((r) => { if (!r.ok) throw r; return r.json(); }).then((st) => {
+    st.layers.forEach((l) => {
+      const p = l.paint ||= {}, id = l.id;
+      if (id === 'background') p['background-color'] = '#211e1a';
+      else if (id === 'water') p['fill-color'] = '#0b1214';
+      else if (id === 'waterway') p['line-color'] = '#13262b';
+      else if (/wood|park/.test(id)) p['fill-color'] = '#25301c';
+      else if (/^boundary_state/.test(id)) p['line-color'] = '#575046';
+      else if (/^boundary/.test(id)) p['line-color'] = '#7a7164';
+      else if (/^highway_(motorway|major)/.test(id)) p['line-color'] = '#3a352e';
+      else if (/^place/.test(id)) { p['text-color'] = '#b3aa9d'; p['text-halo-color'] = '#14110e'; delete l.layout['icon-image']; }
     });
-  }
-
-  /* ---------- map: MapLibre + OpenFreeMap, loaded only when the map nears the screen ---------- */
-  const mapEl = document.querySelector('[data-map]');
-  if (mapEl) {
-    const VER = '4.7.1';
-    const load = () => new Promise((res, rej) => {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet'; css.href = `https://unpkg.com/maplibre-gl@${VER}/dist/maplibre-gl.css`;
-      document.head.append(css);
-      const sc = document.createElement('script');
-      sc.src = `https://unpkg.com/maplibre-gl@${VER}/dist/maplibre-gl.js`;
-      sc.onload = res; sc.onerror = rej; document.head.append(sc);
+    return st;
+  });
+  const draw = (st) => {
+    const pts = JSON.parse(mapEl.dataset.points), pins = {};
+    const map = new maplibregl.Map({ container: mapEl, style: st, bounds: [[72.6, 9.6], [80.6, 21.6]], fitBoundsOptions: { padding: 40 }, cooperativeGestures: true, attributionControl: { compact: true } });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    pts.forEach((p, i) => {
+      const el = Object.assign(document.createElement('button'), { type: 'button', className: 'map-pin' }), dot = document.createElement('span');
+      el.setAttribute('aria-label', p.name); dot.style.setProperty('--d', `${i * 60}ms`); el.append(dot); pins[p.name] = el;
+      const a = Object.assign(document.createElement('a'), { href: p.url, textContent: p.name });
+      new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat]).setPopup(new maplibregl.Popup({ offset: 14, closeButton: false }).setDOMContent(a)).addTo(map);
     });
-    const draw = () => {
-      const pts = JSON.parse(mapEl.dataset.points);
-      const dark = matchMedia('(prefers-color-scheme: dark)').matches && doc.dataset.theme !== 'light';
-      const map = new maplibregl.Map({
-        container: mapEl,
-        style: `https://tiles.openfreemap.org/styles/${dark ? 'dark' : 'positron'}`,
-        bounds: [[72.6, 9.6], [80.6, 21.6]], fitBoundsOptions: { padding: 40 },
-        cooperativeGestures: true, attributionControl: { compact: true },
-      });
-      map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-      const pinByName = {};
-      map.once('load', () => {
-        pts.forEach((p, i) => {
-          const el = document.createElement('button');
-          el.type = 'button'; el.className = 'map-pin'; el.setAttribute('aria-label', p.name);
-          const dotEl = document.createElement('span');
-          dotEl.style.setProperty('--d', `${i * 110}ms`);
-          el.append(dotEl);
-          const a = document.createElement('a'); a.href = p.url; a.textContent = p.name + ' →';
-          pinByName[p.name] = el;
-          new maplibregl.Marker({ element: el }).setLngLat([p.lon, p.lat])
-            .setPopup(new maplibregl.Popup({ offset: 14, closeButton: false }).setDOMContent(a)).addTo(map);
-        });
-      });
-      // Hovering the list lights up its pin
-      mapEl.parentElement.querySelectorAll('.map-list li').forEach((li) => {
-        const name = li.querySelector('a').textContent;
-        li.addEventListener('pointerenter', () => pinByName[name]?.classList.add('hot'));
-        li.addEventListener('pointerleave', () => pinByName[name]?.classList.remove('hot'));
-      });
-    };
-    const fail = () => { mapEl.innerHTML = '<p class="map-fallback">The map couldn\'t load. The list beside it has every trek.</p>'; };
-    const go = () => load().then(draw).catch(fail);
-    if ('IntersectionObserver' in window) {
-      const mio = new IntersectionObserver((en) => { if (en[0].isIntersecting) { mio.disconnect(); go(); } }, { rootMargin: '400px' });
-      mio.observe(mapEl);
-    } else go();
-  }
+    $$('.map-list li').forEach((li) => { const n = $('a', li).textContent; li.addEventListener('pointerenter', () => pins[n]?.classList.add('hot')); li.addEventListener('pointerleave', () => pins[n]?.classList.remove('hot')); });
+  };
+  near(mapEl, () => Promise.all([style(), load()]).then(([st]) => draw(st)).catch(() => { mapEl.innerHTML = '<p class="map-fallback">The map couldn\'t load. The list has every trek.</p>'; }), '400px 0px');
+  const list = $('.map-list'), edge = () => list.classList.toggle('at-end', list.scrollTop + list.clientHeight >= list.scrollHeight - 4);
+  list.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge); edge();
+}
 
-  /* map list: drop the bottom fade once it's scrolled to the end */
-  const mapList = document.querySelector('.map-list');
-  if (mapList) {
-    const edge = () => mapList.classList.toggle('at-end', mapList.scrollTop + mapList.clientHeight >= mapList.scrollHeight - 4);
-    mapList.addEventListener('scroll', edge, { passive: true });
-    addEventListener('resize', edge); edge();
-  }
-
-  queueScroll();
-})();
+/* ---------- between pages: the photo you tap grows into the page you open ---------- */
+if (!reduce && 'onpageswap' in window) {
+  const page = (u) => u && new URL(u).pathname.replace(/\.html$/, '');
+  const shot = $('.shot-in');
+  const pic = (url) => { const a = $$('.card > a, .pn a').find((x) => page(x.href) === page(url)); const el = a && $('.card-art, .pn-img', a); if (!el) return null; const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? el : null; };
+  const name = (el) => { if (!el) return; if (shot) shot.style.viewTransitionName = 'none'; el.style.viewTransitionName = 'trek'; };
+  const clear = () => { $$('.card-art, .pn-img').forEach((e) => { e.style.viewTransitionName = ''; }); if (shot) shot.style.viewTransitionName = ''; };
+  addEventListener('pageswap', (e) => { if (e.viewTransition) name(pic(e.activation?.entry?.url)); });
+  addEventListener('pagereveal', (e) => { clear(); if (e.viewTransition && !shot) { name(pic(window.navigation?.activation?.from?.url)); e.viewTransition.finished.finally(clear); } });
+}
+queue();
