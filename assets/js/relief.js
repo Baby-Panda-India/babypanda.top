@@ -60,19 +60,23 @@ function texture(gl, img) {
   if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   return t;
 }
-const picture = async (url) => {
-  const r = await fetch(url); if (!r.ok) throw new Error(url);
-  return createImageBitmap(await r.blob());
+// a mountain path has patchy signal: ask up to three times before giving up. `early` is a request already on its way
+const get = async (url, read, early) => {
+  for (let n = 0; ; n++) {
+    try { const r = await ((!n && early) || fetch(url)); if (!r.ok) throw new Error(`${r.status} ${url}`); return await read(r); }
+    catch (err) { if (n === 2) throw err; await new Promise((ok) => setTimeout(ok, 400 * 3 ** n)); }
+  }
 };
+const picture = (url, early) => get(url, async (r) => createImageBitmap(await r.blob()), early);
 
 /* ---------- terrain files: heights as gradient-predicted deltas ---------- */
 const cache = new Map();
-export function terrain(base, id, light = 'gold') {
+export function terrain(base, id, light = 'gold', early) {
   const key = `${base}${id}`;
   if (!cache.has(key)) cache.set(key, (async () => {
     const [meta, buf] = await Promise.all([
-      fetch(`${base}${id}.json`).then((r) => { if (!r.ok) throw new Error(id); return r.json(); }),
-      fetch(`${base}${id}.bin`).then((r) => { if (!r.ok) throw new Error(id); return r.arrayBuffer(); }),
+      get(`${base}${id}.json`, (r) => r.json()),
+      get(`${base}${id}.bin`, (r) => r.arrayBuffer()),
     ]);
     const d = new DataView(buf), G = meta.g, q = new Int32Array(G * G), h = new Float32Array(G * G);
     const k = (meta.hi - meta.lo) / 1600 / (meta.side * 1000) * meta.ex;
@@ -86,7 +90,7 @@ export function terrain(base, id, light = 'gold') {
     return { ...meta, h };
   })().catch((err) => { cache.delete(key); throw err; }));
   const pic = `${key}-${light}`;
-  if (!cache.has(pic)) cache.set(pic, picture(`${pic}.webp`).catch((err) => { cache.delete(pic); throw err; }));
+  if (!cache.has(pic)) cache.set(pic, picture(`${pic}.webp`, early).catch((err) => { cache.delete(pic); throw err; }));
   return Promise.all([cache.get(key), cache.get(pic)]).then(([m, img]) => ({ ...m, img }));
 }
 export const heightAt = (t, x, z) => {

@@ -91,11 +91,12 @@ if (hero) {
   go.jump(go.target);
 
   (async () => {
+    const base = 'assets/3d/', id = 'harishchandragad';
+    const early = fetch(`${base}${id}-dawn.webp`); early.catch(() => {}); // starts while the 3D code is still arriving
     await frames(2);
     const { Relief, terrain } = await relief();
-    const base = 'assets/3d/', id = 'harishchandragad';
     const r = new Relief(canvas, engine);
-    const land = await terrain(base, id, 'dawn');
+    const land = await terrain(base, id, 'dawn', early);
     // where the camera stands at each point of the story; w = how closely it follows the walker
     const keys = [
       { p: 0, yaw: 0.62, pitch: 0.4, dist: 2.05, w: 0, ox: 0.4, oy: -0.02 },
@@ -124,7 +125,7 @@ if (hero) {
     canvas.classList.add('ready');
     if (!reduce && go.value < 0.1) { r.line.jump(1); r.rise.jump(0); setTimeout(() => { r.rise.to(1); r.line.to(0); }, 350); }
     if (!reduce) {
-      const [day, dusk] = await Promise.all([terrain(base, id, 'day'), terrain(base, id, 'dusk')]);
+      const [day, dusk] = await Promise.all([terrain(base, id, 'day'), terrain(base, id, 'dusk')].map((t) => t.catch(() => land))); // no day or dusk: it stays dawn
       light = [land.img, day.img, dusk.img]; place(go.value);
     }
   })().catch(flat);
