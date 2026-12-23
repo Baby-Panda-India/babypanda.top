@@ -97,7 +97,7 @@ _TREKS = [
         ],
         "facts": [("Region", "Sahyadris, near Lonavla"), ("Season", "Monsoon, July to September"),
                   ("Terrain", "Forest, steep wet rock"), ("Pack", "Gloves, shoes with deep grip, spare clothes")],
-        "links": [("See the highlights", IG)],
+        "links": [("Watch the trek", reel("DbOZ5B-qEDf"))],
     },
     {
         "num": 12, "slug": "sandhan-valley", "name": "Sandhan Valley",
@@ -119,11 +119,11 @@ _TREKS = [
         "summary": "A Sahyadri monsoon waterfall, and trek number eleven.",
         "body": [
             "Aare Falls was our eleventh trek: a walk out to a monsoon waterfall in the Sahyadris.",
-            "We'll add the full story and photos from this one soon.",
+            "We'll add the full story and our own photos from this one soon.",
         ],
         "facts": [("Region", "Sahyadris"), ("Type", "Monsoon waterfall"),
                   ("Pack", "Rain layer, shoes with grip, spare clothes")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Follow on Instagram", IG)],
     },
     {
         "num": 10, "slug": "katraj-to-sinhagad", "name": "K2S: Katraj to Sinhagad",
@@ -136,20 +136,20 @@ _TREKS = [
         ],
         "facts": [("Start", "Katraj Ghat, Pune"), ("Finish", "Sinhagad Fort"),
                   ("Terrain", "Repeated ascents and descents on a ridge"), ("Pack", "Extra water, head torch, snacks")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Follow on Instagram", IG)],
     },
     {
         "num": 9, "slug": "nathbaba-caves", "name": "Nathbaba Caves",
-        "at": None, "place": "Maharashtra", "range": "Sahyadris",
+        "at": None, "place": "Karjat, Maharashtra", "range": "Sahyadris",
         "kind": "Caves", "date": None, "hue": "rock",
-        "summary": "A trek to rock caves in the Sahyadris, our ninth.",
+        "summary": "A trek to rock caves near Karjat in the Sahyadris, our ninth.",
         "body": [
-            "Nathbaba Caves was our ninth trek, out to caves in the Sahyadri rock.",
-            "We'll add the full story and photos from this one soon.",
+            "Nathbaba Caves was our ninth trek, out to caves in the Sahyadri rock near Karjat.",
+            "We'll add the full story and our own photos from this one soon.",
         ],
-        "facts": [("Region", "Sahyadris"), ("Type", "Caves"),
+        "facts": [("Region", "Sahyadris, near Karjat"), ("Type", "Caves"),
                   ("Pack", "Head torch, water, shoes with grip")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Trip announcement", reel("DOob1ZnE5I5"))],
     },
     {
         "num": 8, "slug": "kalu-waterfall", "name": "Kalu Waterfall",
@@ -162,7 +162,7 @@ _TREKS = [
         ],
         "facts": [("Region", "Sahyadris, Malshej Ghat area"), ("Season", "Monsoon, July to September"),
                   ("Terrain", "Fields, streams, mud"), ("Pack", "Poncho, shoes with deep grip")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Watch the trek", reel("DOl5M1Qk63l"))],
     },
     {
         "num": 7, "slug": "karnala-fort", "name": "Karnala Fort",
@@ -175,7 +175,7 @@ _TREKS = [
         ],
         "facts": [("Near", "Panvel, Raigad district"), ("Trail", "Through Karnala Bird Sanctuary"),
                   ("Landmark", "Thumb-shaped summit pinnacle"), ("Pack", "Water, light snacks, binoculars")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Follow on Instagram", IG)],
     },
     {
         "num": 6, "slug": "harishchandragad", "name": "Harishchandragad",
@@ -188,7 +188,7 @@ _TREKS = [
         ],
         "facts": [("Highlights", "Konkan Kada, Kedareshwar cave, Taramati"), ("Region", "Sahyadris, Ahilyanagar district"),
                   ("Terrain", "Long climb, rock patches, large plateau"), ("Pack", "Extra water, warm layer, head torch")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Follow on Instagram", IG)],
     },
     {
         "num": 5, "slug": "tahuli-peak", "name": "Tahuli Peak",
@@ -201,7 +201,7 @@ _TREKS = [
         ],
         "facts": [("Near", "Kalyan and Ambernath"), ("Region", "Sahyadris, Thane district"),
                   ("Terrain", "Grass slopes, rocky summit"), ("Pack", "Plenty of water, sun cap")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Watch the trek", reel("DNeFGsnTEiX"))],
     },
     {
         "num": 4, "slug": "peb-fort", "name": "Peb Fort",
@@ -214,7 +214,7 @@ _TREKS = [
         ],
         "facts": [("Also called", "Vikatgad"), ("Near", "Neral and Matheran"),
                   ("Terrain", "Forest trail, ladders, rock ledge"), ("Pack", "Gloves, shoes with grip, water")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Watch the trek", reel("DNTd7AksADC"))],
     },
     {
         "num": 3, "slug": "garbett-plateau", "name": "Garbett Plateau",
@@ -227,7 +227,7 @@ _TREKS = [
         ],
         "facts": [("Region", "Matheran range, Raigad district"), ("Season", "Best in and after the monsoon"),
                   ("Terrain", "Climb, then open plateau"), ("Pack", "Rain layer, water, snacks")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Watch the trek", reel("DM7JM81oFnY"))],
     },
     {
         "num": 2, "slug": "sondai-fort", "name": "Sondai Fort",
@@ -240,7 +240,7 @@ _TREKS = [
         ],
         "facts": [("Near", "Karjat, Raigad district"), ("Terrain", "Short climb, ladder near the top"),
                   ("Good for", "First-time trekkers"), ("Pack", "Water, shoes with grip")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Follow on Instagram", IG)],
     },
     {
         "num": 1, "slug": "katildhar", "name": "Katildhar",
@@ -249,11 +249,11 @@ _TREKS = [
         "summary": "Where Baby Panda Treks began: trek number one.",
         "body": [
             "Katildhar was our very first trek, the trip that started it all, out in the Sahyadris.",
-            "We'll add the full story and photos from this one soon.",
+            "We'll add the full story and our own photos from this one soon.",
         ],
         "facts": [("Trek", "Our first"), ("Region", "Sahyadris"), ("Type", "Day trek"),
                   ("Pack", "Rain layer, shoes with grip, spare clothes")],
-        "links": [("Follow for photos", IG)],
+        "links": [("Follow on Instagram", IG)],
     },
 ]
 

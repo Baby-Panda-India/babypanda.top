@@ -1,11 +1,9 @@
 {
  "gundar-zero-point": {
-  "shows": "View point in the Kodai hills",
-  "by": "Hareey3",
-  "licence": "CC BY-SA 4.0",
-  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
-  "title": "View point from Kodai hills-3",
-  "source": "https://commons.wikimedia.org/wiki/File:View_point_from_Kodai_hills-3.jpg"
+  "shows": "The falls at Gundar Zero Point",
+  "by": "Baby Panda Treks",
+  "title": "Gundar Zero Point",
+  "source": "https://www.instagram.com/babypanda.top/reel/DfPrEISqbKA/"
  },
  "mangi-tungi": {
   "shows": "Tungi peak at sunrise",
@@ -31,6 +29,12 @@
   "title": "A view from sinhgad",
   "source": "https://commons.wikimedia.org/wiki/File:A_view_from_sinhgad.jpg"
  },
+ "moola-kona-falls": {
+  "shows": "Thotti Kona, the rock pool we stopped at on the Moola Kona trek",
+  "by": "Baby Panda Treks",
+  "title": "Thotti Kona",
+  "source": "https://www.instagram.com/babypanda.top/reel/DcFu2MBpEGI/"
+ },
  "kataldhar-falls": {
   "shows": "Kataldhar waterfall, from the Mumbai to Pune rail route",
   "by": "Amolmore8999",
@@ -47,6 +51,13 @@
   "title": "Sandan3",
   "source": "https://commons.wikimedia.org/wiki/File:Sandan3.jpg"
  },
+ "aare-falls": {
+  "shows": "A stream on another of our monsoon treks, not Aare Falls itself",
+  "by": "Baby Panda Treks",
+  "title": "Monsoon stream",
+  "source": "https://www.instagram.com/babypanda.top/reel/DNe24b3pTTs/",
+  "pictured": "Another monsoon trek"
+ },
  "katraj-to-sinhagad": {
   "shows": "The hills at Sinhagad, where the ridge walk ends",
   "by": "Nakul Gawande",
@@ -55,13 +66,28 @@
   "title": "SinhaGadhFortPune",
   "source": "https://commons.wikimedia.org/wiki/File:SinhaGadhFortPune.jpg"
  },
+ "nathbaba-caves": {
+  "shows": "Kondana Caves, also near Karjat, not Nathbaba itself",
+  "by": "Shishirdasika",
+  "licence": "CC BY-SA 4.0",
+  "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "title": "Kondana caves 3",
+  "source": "https://commons.wikimedia.org/wiki/File:Kondana_caves_3.webp",
+  "pictured": "Kondana Caves"
+ },
  "kalu-waterfall": {
-  "shows": "The Malshej hills, near Kalu Waterfall",
-  "by": "An@vrin",
+  "shows": "Kalu Waterfall in the monsoon",
+  "by": "Baby Panda Treks",
+  "title": "Kalu Waterfall",
+  "source": "https://www.instagram.com/babypanda.top/reel/DOl5M1Qk63l/"
+ },
+ "karnala-fort": {
+  "shows": "The rock pinnacle of Karnala Fort",
+  "by": "Dupisingh",
   "licence": "CC BY-SA 3.0",
   "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
-  "title": "Malshej Hills",
-  "source": "https://commons.wikimedia.org/wiki/File:Malshej_Hills.jpg"
+  "title": "Karnala Fort 06",
+  "source": "https://commons.wikimedia.org/wiki/File:Karnala_Fort_06.JPG"
  },
  "harishchandragad": {
   "shows": "The Harishchandreshwar temple",
@@ -72,12 +98,10 @@
   "source": "https://commons.wikimedia.org/wiki/File:Temple_of_Harishchandreshwar.JPG"
  },
  "tahuli-peak": {
-  "shows": "Steps to Haji Malang, in the hills near Kalyan",
-  "by": "Udaykumar PR",
-  "licence": "CC BY 3.0",
-  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
-  "title": "Trail - Steps to Haji Malang, Wadi, Maharashtra 421306, India - panoramio (6)",
-  "source": "https://commons.wikimedia.org/wiki/File:Trail_-_Steps_to_Haji_Malang,_Wadi,_Maharashtra_421306,_India_-_panoramio_(6).jpg"
+  "shows": "The rock summit of Tahuli",
+  "by": "Baby Panda Treks",
+  "title": "Tahuli Peak",
+  "source": "https://www.instagram.com/babypanda.top/reel/DNeFGsnTEiX/"
  },
  "peb-fort": {
   "shows": "Peb Fort, also called Vikatgad",
@@ -88,12 +112,10 @@
   "source": "https://commons.wikimedia.org/wiki/File:Peb_Fort_(Wikatgadh)_-_panoramio_-_Rohan_Patil_(1).jpg"
  },
  "garbett-plateau": {
-  "shows": "Raigad district, Maharashtra",
-  "by": "Tushar Vhankate",
-  "licence": "CC BY 3.0",
-  "licence_url": "https://creativecommons.org/licenses/by/3.0/",
-  "title": "Raigad, Maharashtra, India - panoramio",
-  "source": "https://commons.wikimedia.org/wiki/File:Raigad,_Maharashtra,_India_-_panoramio.jpg"
+  "shows": "Walking across Garbett Plateau in the monsoon",
+  "by": "Baby Panda Treks",
+  "title": "Garbett Plateau",
+  "source": "https://www.instagram.com/babypanda.top/reel/DM7JM81oFnY/"
  },
  "sondai-fort": {
   "shows": "A rock face at Matheran, near Karjat",
@@ -101,6 +123,14 @@
   "licence": "CC BY 3.0",
   "licence_url": "https://creativecommons.org/licenses/by/3.0/",
   "title": "Matheran, Maharashtra 410102, India - panoramio (16)",
-  "source": "https://commons.wikimedia.org/wiki/File:Matheran,_Maharashtra_410102,_India_-_panoramio_(16).jpg"
+  "source": "https://commons.wikimedia.org/wiki/File:Matheran,_Maharashtra_410102,_India_-_panoramio_(16).jpg",
+  "pictured": "Matheran, nearby"
+ },
+ "katildhar": {
+  "shows": "Kataldhar Waterfall, from one of our later treks",
+  "by": "Baby Panda Treks",
+  "title": "Kataldhar Waterfall",
+  "source": "https://www.instagram.com/babypanda.top/reel/DbOZ5B-qEDf/",
+  "pictured": "Kataldhar Waterfall"
  }
 }
