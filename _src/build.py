@@ -457,7 +457,7 @@ def page_home():
         "Baby Panda Treks",
         f"{len(TREKS)} small-group treks so far to forts, waterfalls and peaks across Maharashtra, Tamil Nadu and Andhra Pradesh, plus Thadam, our offline trail companion.",
         "/", 0,
-        preload='<link rel="preload" href="assets/3d/harishchandragad-dawn.webp" as="fetch" type="image/webp" crossorigin>\n<link rel="modulepreload" href="assets/js/relief.js?v=' + V + '">\n',
+        preload='<link rel="modulepreload" href="assets/js/relief.js?v=' + V + '">\n',
     )
     out += '<body class="home">\n' + nav(0) + '<main id="main">\n'
     out += hero_section() + crew_section() + stage_section() + journal(0, limit=6) + map_section(0) + thadam_section(0) + join_section() + faq_section()
