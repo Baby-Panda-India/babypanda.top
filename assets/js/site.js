@@ -400,6 +400,37 @@ if (mapEl) {
   list.addEventListener('scroll', edge, { passive: true }); addEventListener('resize', edge); edge();
 }
 
+/* ---------- the cub: looks where you point, turns when you drag, smiles when you say hello ---------- */
+const cub = $('[data-cub]');
+if (cub) near(cub, async () => {
+  const sheet = async (src) => { const i = new Image(); i.src = src; await i.decode(); return i; };
+  let open, smile;
+  try { [open, smile] = await Promise.all([sheet('assets/img/cub-turn.webp'), sheet('assets/img/cub-smile.webp')]); } catch { return; } // the still picture stays
+  const S = 480, COLS = 7, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d');
+  canvas.width = canvas.height = S; cub.append(canvas);
+  const turn = spring(0, { damping: 1, response: 0.55 }), press = spring(1, { damping: 0.8, response: 0.3 });
+  let happy = false, shown = '', timer = 0, drag = null, dragged = false;
+  // 41 pictures, left to right, with open eyes; every second one also smiling
+  const draw = () => {
+    const f = Math.round((clamp(turn.value, -1, 1) + 1) * 20), n = happy ? Math.round(f / 2) : f, key = `${happy}${n}`;
+    if (key === shown) return; shown = key;
+    ctx.clearRect(0, 0, S, S); ctx.drawImage(happy ? smile : open, (n % COLS) * S, Math.floor(n / COLS) * S, S, S, 0, 0, S, S);
+  };
+  follow([turn], draw); follow([press], (s) => { cub.style.transform = `scale(${s.toFixed(4)})`; });
+  draw(); cub.classList.add('live');
+  const face = (on) => { happy = on; draw(); };
+  const hello = () => { clearTimeout(timer); face(true); }, bye = () => { clearTimeout(timer); timer = setTimeout(face, 1100, false); };
+  const middle = () => { const r = cub.getBoundingClientRect(); return r.left + r.width / 2; };
+  cub.addEventListener('pointerdown', (e) => { if (e.button) return; drag = { id: e.pointerId, x: e.clientX, from: turn.value }; dragged = false; cub.setPointerCapture(e.pointerId); if (!reduce) press.to(0.96); hello(); });
+  cub.addEventListener('pointermove', (e) => { if (drag?.id !== e.pointerId || reduce) return; const d = e.clientX - drag.x; if (Math.abs(d) > 8) dragged = true; if (dragged) turn.jump(clamp(drag.from - d / cub.clientWidth * 2, -1, 1)); });
+  const up = (e) => { if (drag?.id !== e.pointerId) return; drag = null; press.to(1); bye(); };
+  cub.addEventListener('pointerup', up); cub.addEventListener('pointercancel', up);
+  cub.addEventListener('click', (e) => { if (!e.detail) { hello(); bye(); } }); // from the keyboard
+  if (reduce) return;
+  if (fine) addEventListener('pointermove', (e) => { if (!drag) turn.to(clamp((middle() - e.clientX) / (innerWidth * 0.55), -1, 1)); }, { passive: true });
+  else onScroll(() => { if (drag) return; const r = cub.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) turn.to(clamp(((r.top + r.height / 2) / innerHeight - 0.5) * 1.8, -0.9, 0.9)); });
+}, '900px 0px');
+
 /* ---------- between pages: the photo you tap grows into the page you open ---------- */
 if (!reduce && 'onpageswap' in window) {
   const page = (u) => u && new URL(u).pathname.replace(/\.html$/, '');
