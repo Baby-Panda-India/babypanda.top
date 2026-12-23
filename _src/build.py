@@ -111,7 +111,7 @@ def nav(depth, current=""):
 <header class="nav" data-nav>
   <div class="nav-inner">
     <a class="brand" href="{home}" aria-label="Baby Panda Treks, home">
-      <img src="{up}assets/img/panda.png" alt="" width="34" height="34">
+      <img src="{up}assets/img/logo.svg" alt="" width="36" height="36">
       <span>Baby Panda <b>Treks</b></span>
     </a>
     <nav aria-label="Main">
@@ -132,7 +132,7 @@ def footer(depth):
     return f"""<footer class="foot">
   <div class="wrap foot-grid">
     <div>
-      <a class="brand" href="{home}"><img src="{up}assets/img/panda.png" alt="" width="34" height="34"><span>Baby Panda <b>Treks</b></span></a>
+      <a class="brand" href="{home}"><img src="{up}assets/img/logo.svg" alt="" width="36" height="36"><span>Baby Panda <b>Treks</b></span></a>
       <p class="muted">Small-group treks to forts, falls and peaks across the Sahyadris, the Eastern Ghats and the Palani Hills.</p>
     </div>
     <div>
@@ -432,9 +432,12 @@ def join_section():
     phones = " or ".join(f'<a href="tel:{t}">{d}</a>' for d, t in PHONES)
     return f"""<section class="section" id="join" aria-labelledby="join-h">
   <div class="wrap">
-    <div class="section-head">
-      <h2 id="join-h" class="h-section">Join the next trek</h2>
-      <p class="lead">We announce every trip on Instagram first. Small groups, pickup points shared with each trip, and no experience needed for most trails.</p>
+    <div class="join-head">
+      <div class="section-head">
+        <h2 id="join-h" class="h-section">Join the next trek</h2>
+        <p class="lead">We announce every trip on Instagram first. Small groups, pickup points shared with each trip, and no experience needed for most trails.</p>
+      </div>
+      <button class="cub" type="button" aria-label="Say hello to the baby panda" data-cub><img src="assets/img/cub.webp" alt="" width="480" height="480" loading="lazy" decoding="async"></button>
     </div>
     <ol class="steps">
       <li><h3>Follow along</h3><p>New treks, dates and pickup points go up on <a href="{IG}" rel="noopener">@babypanda.top</a>.</p></li>
