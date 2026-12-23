@@ -20,7 +20,7 @@ from treks import TREKS, IG  # noqa: E402
 ROOT = os.path.dirname(HERE)
 SITE = "https://babypanda.top"
 THADAM = "https://thadam.babypanda.top"
-PHONES = [("+91 86674 49954", "+918667449954")]
+PHONES = [("+91 99671 63083", "+919967163083")]
 RANGES = ["Sahyadris", "Eastern Ghats", "Palani Hills"]
 LINKS = "https://links.babypanda.top/"  # links page (repo Baby-Panda-India/links); replaced /join
 SOCIAL = [("Instagram", IG), ("Twitter", "https://x.com/babypandatreks"), ("LinkedIn", "https://www.linkedin.com/company/babypandatreks/")]
@@ -42,7 +42,7 @@ def digest():
     h = hashlib.sha1()
     for p in ("assets/css/site.css", "assets/js/site.js", "assets/js/relief.js"):
         with open(os.path.join(ROOT, p), "rb") as f:
-            h.update(f.read())
+            h.update(f.read().replace(b"\r\n", b"\n"))  # the same on Windows and Mac
     return h.hexdigest()[:8]
 
 
