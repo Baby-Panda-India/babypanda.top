@@ -1,0 +1,184 @@
+{
+ "gundar-zero-point": {
+  "km": 2.47,
+  "climb": 98,
+  "lo": 2283,
+  "hi": 2337,
+  "from": "Kodaikanal Solar Observatory",
+  "to": "the Gundar stream",
+  "at": [
+   10.2317,
+   77.4644
+  ],
+  "ex": 1.54
+ },
+ "mangi-tungi": {
+  "km": 1.26,
+  "climb": 248,
+  "lo": 1030,
+  "hi": 1228,
+  "from": "the trailhead",
+  "to": "Mangi Tungi",
+  "at": [
+   20.8416,
+   74.0957
+  ],
+  "ex": 1.76
+ },
+ "tada-falls": {
+  "km": 2.2,
+  "climb": 105,
+  "lo": 85,
+  "hi": 149,
+  "from": "the Tada road",
+  "to": "Tada Falls",
+  "at": [
+   13.6224,
+   79.8488
+  ],
+  "ex": 2.0
+ },
+ "sinhagad-fort": {
+  "km": 7.12,
+  "climb": 853,
+  "lo": 624,
+  "hi": 1310,
+  "from": "Donje Phata",
+  "to": "the Sinhagad summit",
+  "at": [
+   18.4121,
+   73.7667
+  ],
+  "ex": 2.2
+ },
+ "kataldhar-falls": {
+  "km": 5.55,
+  "climb": 311,
+  "lo": 377,
+  "hi": 719,
+  "from": "Tungarli, Lonavala",
+  "to": "the Kataldhar falls path",
+  "at": [
+   18.7658,
+   73.4079
+  ],
+  "ex": 1.94
+ },
+ "sandhan-valley": {
+  "km": 0.91,
+  "climb": 0,
+  "lo": 740,
+  "hi": 751,
+  "from": "the trailhead",
+  "to": "Sandhan Valley",
+  "at": [
+   19.5256,
+   73.6829
+  ],
+  "ex": 1.23
+ },
+ "katraj-to-sinhagad": {
+  "km": 22.39,
+  "climb": 2318,
+  "lo": 653,
+  "hi": 1310,
+  "from": "Katraj Ghat",
+  "to": "Sinhagad",
+  "at": [
+   18.4149,
+   73.8563
+  ],
+  "ex": 2.2
+ },
+ "kalu-waterfall": {
+  "km": 3.28,
+  "climb": 17,
+  "lo": 627,
+  "hi": 693,
+  "from": "Khireshwar",
+  "to": "Kalu Waterfall",
+  "at": [
+   19.3713,
+   73.8109
+  ],
+  "ex": 1.2
+ },
+ "harishchandragad": {
+  "km": 3.25,
+  "climb": 540,
+  "lo": 848,
+  "hi": 1225,
+  "from": "Pachnai",
+  "to": "Kedareshwar Cave",
+  "at": [
+   19.4151,
+   73.7815
+  ],
+  "ex": 1.4
+ },
+ "tahuli-peak": {
+  "km": 13.7,
+  "climb": 985,
+  "lo": 26,
+  "hi": 738,
+  "from": "Pale road",
+  "to": "Tahuli peak",
+  "at": [
+   19.1895,
+   73.1785
+  ],
+  "ex": 2.2
+ },
+ "peb-fort": {
+  "km": 6.28,
+  "climb": 824,
+  "lo": 39,
+  "hi": 639,
+  "from": "Neral",
+  "to": "Peb (Vikatgad)",
+  "at": [
+   19.0268,
+   73.3178
+  ],
+  "ex": 1.9
+ },
+ "garbett-plateau": {
+  "km": 7.44,
+  "climb": 387,
+  "lo": 50,
+  "hi": 295,
+  "from": "Bekare",
+  "to": "Garbett Plateau",
+  "at": [
+   18.9929,
+   73.3176
+  ],
+  "ex": 2.16
+ },
+ "sondai-fort": {
+  "km": 1.41,
+  "climb": 316,
+  "lo": 186,
+  "hi": 444,
+  "from": "Sondewadi",
+  "to": "Sondai Fort",
+  "at": [
+   18.9487,
+   73.2889
+  ],
+  "ex": 1.72
+ },
+ "velliangiri": {
+  "km": 5.29,
+  "climb": 1376,
+  "lo": 507,
+  "hi": 1783,
+  "from": "Poondi temple",
+  "to": "the summit",
+  "at": [
+   10.97,
+   76.725
+  ],
+  "ex": 1.2
+ }
+}

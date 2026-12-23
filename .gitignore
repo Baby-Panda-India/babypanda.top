@@ -1,1 +1,6 @@
 __pycache__/
+
+_src/3d/tiles/
+_src/3d/data/
+_src/3d/bake/
+_src/3d/out/
