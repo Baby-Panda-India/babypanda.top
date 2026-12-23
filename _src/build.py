@@ -156,11 +156,18 @@ def footer(depth):
 
 
 # ---------- pictures ----------
-def picture(t, up, small=False, eager=False, cls=""):
+def credit(p):
+    """Our own pictures are stills from our reels and carry no licence; the others name theirs."""
+    if "licence" in p:
+        return f'Photo by <a href="{p["source"]}" rel="noopener">{e(p["by"])}</a>, {p["licence"]}'
+    return f'A still from <a href="{p["source"]}" rel="noopener">our reel</a>'
+
+
+def picture(t, up, small=False, eager=False, cls="", model=False):
     """The trek's photo. No honest photo of a place? Its 3D model, or its number over the crew."""
     s = t["slug"]
     load_attr = 'fetchpriority="high"' if eager else 'loading="lazy" decoding="async"'
-    if s in PHOTOS:
+    if s in PHOTOS and not model:
         p = PHOTOS[s]
         sizes = "(min-width: 62rem) 24rem, (min-width: 40rem) 46vw, 92vw" if small else "(min-width: 78rem) 75rem, 100vw"
         return (f'<img class="{cls}" src="{up}assets/photos/{s}-640.webp" srcset="{up}assets/photos/{s}-640.webp 640w, {up}assets/photos/{s}.webp 1200w" '
@@ -175,11 +182,13 @@ def card(t, depth):
     when = fmt_date(t["date"])
     state = t["place"].split(", ")[-1]
     spec = [e(t["kind"]), e(state)]
+    other = PHOTOS.get(t["slug"], {}).get("pictured")  # a stand-in says so on the card
+    tag = f'<span class="pictured">Pictured: {e(other)}</span>' if other else ""
     if when:
         spec.insert(0, f'<time datetime="{t["date"]}">{when}</time>')
     return f"""<li class="card" data-range="{slug_range(t['range'])}">
   <a href="{up}treks/{t['slug']}.html">
-    <div class="card-art">{picture(t, up, small=True)}</div>
+    <div class="card-art">{picture(t, up, small=True)}{tag}</div>
     <div class="card-body">
       <p class="spec">{" · ".join(spec)}</p>
       <h3>{e(t['name'])}</h3>
@@ -544,14 +553,21 @@ def page_trek(i):
         f'<aside class="plug"><img src="../assets/img/icon.svg" alt="" width="56" height="56"><div><h2>Trekking in {"Tamil Nadu" if tn else "the hills"}?</h2>'
         f'<p>Thadam gives you honest trail data and keeps working with no signal.</p><a href="{THADAM}">Get the Android app</a></div></aside>'
     )
+    def model(eager):  # a mountain, but no mapped route yet
+        return f"""<figure class="shot wrap model" data-model='{e(json.dumps({"id": s, "base": "../assets/3d/"}))}'><div class="shot-in">{picture(t, "../", eager=eager, model=True)}<canvas tabindex="0" role="img" aria-label="3D model of the hills at {e(t['name'])}. Drag, or use the arrow keys, to turn it."></canvas><p class="hint" aria-hidden="true">Drag to turn</p></div><figcaption>The hills around {e(t['name'])}, from real height and satellite data. Heights are drawn 2.2 times taller. <a href="../credits/">Map credits</a></figcaption></figure>"""
+
+    walk = ""
+    if s in ROUTES:
+        walk = f'<section class="wrap trail-sec" aria-label="The trail in 3D">{trail(s, t["name"], 1, "Walk it here first")}</section>'
     if s in PHOTOS:
         p = PHOTOS[s]
-        lead_pic = f'<figure class="shot wrap" data-shot><div class="shot-in">{picture(t, "../", eager=True)}</div><figcaption>{e(p["shows"])}. Photo by <a href="{p["source"]}" rel="noopener">{e(p["by"])}</a>, {p["licence"]}</figcaption></figure>'
-    elif has_3d(s):  # a mountain, but no mapped route yet
-        lead_pic = f"""<figure class="shot wrap model" data-model='{e(json.dumps({"id": s, "base": "../assets/3d/"}))}'><div class="shot-in">{picture(t, "../", eager=True)}<canvas tabindex="0" role="img" aria-label="3D model of the hills at {e(t['name'])}. Drag, or use the arrow keys, to turn it."></canvas><p class="hint" aria-hidden="true">Drag to turn</p></div><figcaption>The hills around {e(t['name'])}, from real height and satellite data. Heights are drawn 2.2 times taller. <a href="../credits/">Map credits</a></figcaption></figure>"""
+        lead_pic = f'<figure class="shot wrap" data-shot><div class="shot-in">{picture(t, "../", eager=True)}</div><figcaption>{e(p["shows"])}. {credit(p)}</figcaption></figure>'
+        if has_3d(s) and not walk:
+            walk = f'<section class="trail-sec" aria-label="The hills in 3D">{model(False)}</section>'
+    elif has_3d(s):
+        lead_pic = model(True)
     else:
         lead_pic = f'<figure class="shot wrap" data-shot><div class="shot-in">{picture(t, "../", eager=True)}</div></figure>'
-    walk = f'<section class="wrap trail-sec" aria-label="The trail in 3D">{trail(s, t["name"], 1, "Walk it here first")}</section>' if s in ROUTES else ""
     out = head(f"{t['name']} · Baby Panda Treks", t["summary"], f"/treks/{s}.html", 1)
     out += '<body class="post">\n<div class="progress" aria-hidden="true"><span data-progress></span></div>\n' + nav(1, "treks")
     out += f"""<main id="main">
@@ -587,15 +603,20 @@ def page_trek(i):
 
 
 def page_credits():
+    def line(p):
+        if "licence" in p:
+            return f'“{e(p["title"])}” by {e(p["by"])}, <a href="{p["licence_url"]}" rel="license noopener">{p["licence"]}</a>. <a href="{p["source"]}" rel="noopener">Original on Wikimedia Commons</a>'
+        return f'{e(p["shows"])}. A still from <a href="{p["source"]}" rel="noopener">our reel</a>'
+
     rows = "".join(
         f'<li><img src="../assets/photos/{s}-640.webp" alt="" width="640" height="360" loading="lazy"><div><h3>{e(BY_SLUG[s]["name"])}</h3>'
-        f'<p>“{e(p["title"])}” by {e(p["by"])}, <a href="{p["licence_url"]}" rel="license noopener">{p["licence"]}</a>. <a href="{p["source"]}" rel="noopener">Original on Wikimedia Commons</a></p></div></li>'
+        f'<p>{line(p)}</p></div></li>'
         for s, p in PHOTOS.items()
     )
     out = head("Photo and map credits · Baby Panda Treks", "Who took the photos on babypanda.top, and where the maps, heights and satellite pictures come from.", "/credits/", 1)
     return out + '<body class="credits">\n' + nav(1) + f"""<main id="main" class="pad-top">
 <section class="section"><div class="wrap">
-  <div class="section-head"><h1 class="h-section">Photo and map credits</h1><p class="lead">These people shared their work so that we could use it. Thank you.</p></div>
+  <div class="section-head"><h1 class="h-section">Photo and map credits</h1><p class="lead">Some of these photos are our own. For the rest, these people shared their work so that we could use it. Thank you.</p></div>
   <h2 class="h-sub">Photos</h2>
   <p class="muted">Every photo is cropped, resized and lightly compressed. Some show a place near the trek rather than the trail itself; the title says what is in the picture. A changed version of a CC BY-SA photo keeps the same licence.</p>
   <ul class="credit-list">{rows}</ul>

@@ -180,6 +180,7 @@ html:not(.js) .seg{display:none}
 .card-art{position:relative;aspect-ratio:4/3;overflow:hidden;background:var(--panel)}
 .card-art img,.shot-in>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .card-art>img,.card-art .numeral{transform:scale(1.06) translate3d(var(--mx,0),var(--my,0),0)}
+.pictured{position:absolute;left:0;bottom:0;padding:.375rem .75rem;background:#000;color:var(--ink);font-size:.8125rem;font-weight:600;line-height:1.35;letter-spacing:.005em}
 .card-body{padding-top:1.125rem}
 .spec{color:var(--quiet);font-size:.9375rem;letter-spacing:-.005em}
 .card h3{margin-top:.2rem;font-size:1.5rem;font-weight:600;line-height:1.15;letter-spacing:-.034em}
@@ -317,7 +318,7 @@ details[open] .chev{transform:translateY(.25rem) rotate(-135deg)}
 .facts dl div{padding:.875rem 0;border-top:1px solid var(--line)}
 .facts dt{color:var(--quiet);font-size:.9375rem}
 .facts dd{margin:0;font-size:1.0625rem;font-weight:600;letter-spacing:-.018em;line-height:1.4}
-.trail-sec{padding-block:clamp(1.5rem,4vw,3rem)}
+.trail-sec .shot-in{view-transition-name:none}.trail-sec{padding-block:clamp(1.5rem,4vw,3rem)}
 .byg-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:3rem clamp(2.5rem,7vw,7rem);padding-block:clamp(3.5rem,7vw,6rem)}
 .byg ul{margin-top:.75rem}
 .byg li{padding:.875rem 0;border-top:1px solid var(--line);color:#cfc6b9;font-size:1.0625rem;letter-spacing:-.01em}

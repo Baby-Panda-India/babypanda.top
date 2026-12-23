@@ -8,7 +8,7 @@ The pages are plain static HTML generated from one data file:
 
 - `_src/treks.py` holds every trek (name, place, range, date, story, facts, Instagram links, approximate map pin).
 - `_src/build.py` holds the page templates.
-- `_src/photos.json` holds the trek photos: file, caption, author, licence and source. `/credits/` is built from it.
+- `_src/photos.json` holds the trek photos: caption, author, licence and source. Leave out the licence for our own pictures and use the reel as the source. Add `pictured` when the photo shows another place, so the card says so. `/credits/` is built from it.
 - `_src/routes.json` holds the mapped routes behind the 3D models: distance, heights and climb.
 - `_src/3d/` holds the scripts that made the terrain in `assets/3d/`. You only need them to add or change a 3D model.
 
