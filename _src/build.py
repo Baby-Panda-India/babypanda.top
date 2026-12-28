@@ -148,7 +148,7 @@ def footer(depth):
       <ul>{phones}<li><a href="{LINKS}">All our links</a></li></ul>
     </div>
   </div>
-  <div class="wrap foot-base"><span>© {date.today().year} Baby Panda Treks</span><a href="{up}credits/">Photo and map credits</a><span>Trek safe. Leave no trace.</span></div>
+  <div class="wrap foot-base"><span>© {date.today().year} Baby Panda Treks</span><a href="{up}credits/">Photo and map credits</a><span>Trek safe. Leave no trace.</span><span class="made">Designed and Developed by <a href="https://mymatrix.design/" rel="noopener">mymatrix.design</a></span></div>
 </footer>
 </body>
 </html>
