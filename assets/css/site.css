@@ -355,6 +355,7 @@ details[open] .chev{transform:translateY(.25rem) rotate(-135deg)}
 .foot li a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600;letter-spacing:-.015em}
 .foot-base{display:flex;flex-wrap:wrap;gap:.5rem 2rem;justify-content:space-between;margin-top:3rem;color:var(--quiet);font-size:.9375rem}
 .foot-base a{display:inline-flex;align-items:center;min-height:2.75rem}.foot-base{align-items:center}
+.made{flex-basis:100%}.made a{color:var(--ink);font-weight:600}
 @media (hover:hover){.foot li a:hover,.foot-base a:hover,.back:hover{color:var(--leaf)}}
 @media (max-width:52rem){.foot-grid{grid-template-columns:1fr 1fr}.foot-grid>div:first-child{grid-column:1/-1}}
 
